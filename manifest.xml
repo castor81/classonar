@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ContentApp">
+  <Id>4b17fed3-804c-5326-9e87-311627a5b22c</Id>
+  <Version>0.3.0.0</Version>
+  <ProviderName>CLASSonar</ProviderName>
+  <DefaultLocale>hu-HU</DefaultLocale>
+  <DisplayName DefaultValue="CLASSonar"/>
+  <Description DefaultValue="Élő, névtelen órai visszajelző, kérdések és kvíz a dián."/>
+  <IconUrl DefaultValue="https://classonar.vercel.app/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://classonar.vercel.app/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://classonar.vercel.app/"/>
+  <AppDomains>
+    <AppDomain>https://classonar.vercel.app</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Presentation"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://classonar.vercel.app/ppt"/>
+    <RequestedWidth>420</RequestedWidth>
+    <RequestedHeight>280</RequestedHeight>
+  </DefaultSettings>
+  <Permissions>Restricted</Permissions>
+</OfficeApp>

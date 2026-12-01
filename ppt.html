@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>CLASSonar – PowerPoint</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; min-height: 0; }
+    body { min-height: 100%; }
+    #frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+    #setup { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 16px)); max-height: calc(100% - 8px); overflow: auto; gap: 8px; padding: 14px 16px; }
+    #setup h1 { font-size: 1.25rem; }
+    #code { text-transform: uppercase; font-weight: 700; font-size: 1.35rem; letter-spacing: .18em; text-align: center; width: 100%; }
+    #change { position: fixed; right: 5px; bottom: 5px; opacity: 0; }
+    body:hover #change, #change:focus-visible { opacity: .9; }
+  </style>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+</head>
+<body>
+  <iframe id="frame" title="CLASSonar vászon" hidden></iframe>
+  <form class="card stack" id="setup" hidden>
+    <span class="brand" data-brand></span>
+    <h1>Melyik munkamenet jelenjen meg?</h1>
+    <label class="sr" for="code">Munkamenet kódja</label>
+    <input id="code" maxlength="6" autocomplete="off" spellcheck="false" placeholder="KÓD" required>
+    <label class="check"><input type="checkbox" id="light"> Világos változat</label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="btn primary" type="submit">Megjelenítés</button>
+  </form>
+  <button class="btn sm" id="change" type="button" hidden>Kód cseréje</button>
+  <script type="module" src="/assets/ppt.js"></script>
+</body>
+</html>

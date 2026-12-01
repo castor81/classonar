@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#262A3D">
+  <title>CLASSonar – Bemutató</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+    #screenbox { overflow: hidden; border-radius: 22px; border: 1px solid var(--line-2); box-shadow: var(--shadow); }
+    #screen { width: 420px; height: 280px; border: 0; display: block; transform-origin: top left; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); background: transparent; border: 0; padding: 0; }
+    #scenarios .btn[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--accent-grad); border-color: rgba(255, 224, 150, .45); color: #fff; }
+    .seg { display: grid; grid-template-columns: 1fr .6fr 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: var(--track); }
+    .seg button { font: 600 .76rem var(--font-body); min-height: 40px; border-radius: 11px; border: 1px solid transparent; background: var(--inset); color: var(--ink); cursor: pointer; }
+    .question { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: var(--radius-s); background: var(--inset); border: 2px solid transparent; }
+    .question.first { border-color: var(--accent); background: var(--accent-soft); }
+    .question .row { margin-left: auto; }
+    .question p { overflow-wrap: anywhere; }
+    .quizitem { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+    .quizitem:first-child { border-top: 0; }
+    .quizitem div { min-width: 0; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <a class="brand" href="/" data-brand></a>
+    <span class="chip warn">Bemutató – virtuális hallgatók, nincs adatmentés</span>
+    <span class="spacer"></span>
+    <a class="btn sm" href="/">Belépés</a>
+  </header>
+  <main class="page">
+    <div class="grid">
+      <div class="stack">
+        <h1 class="sr">CLASSonar bemutató</h1>
+        <div id="screenbox"><iframe id="screen" src="/screen/DEMO22?demo=1" title="Vászon (kivetített widget)"></iframe></div>
+        <section class="card stack">
+          <header><h2>Oktatói nézet – élő jelzések</h2><span class="muted small num" id="counts"></span></header>
+          <div class="banner" id="banner" role="status"></div>
+          <div class="axes" id="axes"></div>
+          <p class="muted small">Sárga 30%, piros 50% a csatlakozottakhoz képest, legalább 3 hallgatótól; 10 százalékpont hiszterézis.</p>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card stack">
+          <header><h2>Virtuális hallgatók</h2><span class="chip num" id="students-n">20</span></header>
+          <input type="range" id="students" min="0" max="50" value="20" aria-label="Virtuális hallgatók száma">
+          <div class="row" id="scenarios" role="group" aria-label="Forgatókönyv"></div>
+          <div class="row"><label class="check"><input type="checkbox" id="show-qr"> QR-kód a vásznon</label><label class="check"><input type="checkbox" id="theme"> Világos vászon</label></div>
+        </section>
+        <section class="card stack"><header><h2>A te jelzésed</h2></header><div class="stack" id="mine"></div></section>
+        <section class="card stack">
+          <header><h2>Hallgatói kérdések</h2></header>
+          <form id="q-form" class="row"><input id="q" maxlength="200" placeholder="Írj egy kérdést…" aria-label="Új kérdés" style="flex:1;min-width:180px"><button class="btn" type="submit">Beküldés</button></form>
+          <div class="stack" id="questions" aria-live="polite"></div>
+        </section>
+        <section class="card stack">
+          <header><h2>Kvíz</h2></header>
+          <div class="stack" id="active-quiz" hidden></div>
+          <div id="quizzes"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="foot" data-version></footer>
+  <script type="module" src="/assets/demo.js"></script>
+</body>
+</html>

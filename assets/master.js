@@ -1,5 +1,5 @@
 import { $, $$, AXES, LETTERS, esc, nf, pctText, dateTime, clock, mountBrand, rpc, store, toast, optionBars } from './common.js';
-import { columnChart, lineChart, dataTable, downloadCsv, hideTip } from './charts.js';
+import { areaChart, lineChart, dataTable, downloadCsv, hideTip } from './charts.js';
 import { sampleAnalytics, sampleRun } from './sample.js';
 
 mountBrand();
@@ -10,6 +10,7 @@ const TABS = ['attekintes', 'alprojektek', 'orak'];
 let tab = 'attekintes';
 let days = 30; let projectFilter = ''; let sample = false;
 let projects = []; let data = null; let loaded = false;
+let prev = null; let metric = 'participants'; let seq = 0;
 let sort = { key: 'participants', dir: -1 };
 let openRun = null;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -22,7 +23,9 @@ async function call(fn, args = {}) {
   return r;
 }
 
-$('#user').textContent = session?.user ?? '';
+$('#hello').textContent = session?.user ? `Üdv, ${session.user}!` : 'Üdv!';
+$('#avatar').textContent = (session?.user ?? 'M').slice(0, 1);
+$('#today').textContent = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'full' }).format(new Date());
 $('#logout').addEventListener('click', async () => { await rpc('cs_logout', { p_token: session.token }); toLogin(); });
 
 // ───────── betöltés ─────────
@@ -44,12 +47,13 @@ async function loadProjects() {
 
 async function loadAnalytics() {
   openRun = null; $('#run-detail').hidden = true;
-  if (sample) data = sampleAnalytics(days);
-  else {
-    const r = await call('cs_analytics', { p_days: days, p_project: projectFilter || null });
-    if (!r.ok) return false;
-    data = r;
-  }
+  const mine = ++seq;
+  // az előző, azonos hosszúságú időszak a trendekhez (a „Mind” nézetben nincs mihez viszonyítani)
+  const fetchData = async (span) => (sample ? sampleAnalytics(span) : call('cs_analytics', { p_days: span, p_project: projectFilter || null }));
+  const [now, both] = await Promise.all([fetchData(days), days ? fetchData(days * 2) : null]);
+  if (mine !== seq || !now.ok) return false;
+  data = now;
+  prev = both?.ok ? both.daily.slice(0, -days) : null;
   renderOverview(); renderRuns();
   return true;
 }
@@ -58,26 +62,35 @@ async function loadAnalytics() {
 const dayLabel = (d) => `${Number(d.slice(5, 7))}.${d.slice(8, 10)}.`;
 const seconds = (s) => (s >= 90 ? `${Math.floor(s / 60)} p ${Math.round(s % 60)} mp` : `${Math.round(s)} mp`);
 
+const METRICS = { participants: { label: 'Résztvevők', unit: 'résztvevő', good: true }, signals: { label: 'Jelzések', unit: 'jelzés' }, questions: { label: 'Kérdések', unit: 'kérdés' } };
+
+function trend(key) {
+  if (!prev) return '';
+  const before = prev.reduce((s, d) => s + d[key], 0);
+  if (!before) return '<span class="trend none" title="Az előző időszakban nem volt adat">nincs előzmény</span>';
+  const diff = Math.round(((data.totals[key] - before) * 100) / before);
+  const cls = !METRICS[key].good || diff === 0 ? '' : diff > 0 ? ' up' : ' down';
+  return `<span class="trend${cls}" title="Az előző ${days} naphoz képest (akkor: ${nf(before)})">${diff > 0 ? '↗ +' : diff < 0 ? '↘ −' : '→ '}${nf(Math.abs(diff))}%</span>`;
+}
+
 function renderOverview() {
   const t = data.totals;
+  const kpis = [
+    ['participants', t.runs ? `átlag ${nf(t.participants / t.runs)} fő / óra` : 'nincs óra az időszakban'],
+    ['signals', t.participants ? `${nf(t.signals / t.participants)} / résztvevő` : 'nincs jelzés'],
+  ];
+  $('#kpis').innerHTML = kpis.map(([k, sub]) => `<div class="card kpi"><div class="kpi-top"><span>${METRICS[k].label}</span>${trend(k)}</div><strong class="num">${nf(t[k])}</strong><small>${esc(sub)}</small></div>`).join('');
   const tiles = [
     ['Megtartott órák', nf(t.runs), `${t.usedProjects} alprojektben (aktív: ${t.projects})`],
-    ['Résztvevők', nf(t.participants), t.runs ? `átlag ${nf(t.participants / t.runs)} fő / óra` : 'nincs óra az időszakban'],
-    ['Jelzések', nf(t.signals), t.participants ? `${nf(t.signals / t.participants)} / résztvevő` : '–'],
     ['Küszöbátlépések', nf(t.alerts), t.runs ? `${nf(t.alerts / t.runs)} / óra` : '–'],
     ['Hallgatói kérdések', nf(t.questions), `megválaszolva: ${pctText(t.answered, t.questions)}`],
-    ['Átlagos válaszidő', t.answered ? seconds(t.answerSeconds / t.answered) : '–', 'kérdéstől a „Megválaszolva” gombig'],
+    ['Átlagos válaszidő', t.answered ? seconds(t.answerSeconds / t.answered) : '–', 'a „Megválaszolva” gombig'],
     ['Kvíz-válaszadás', pctText(t.quizAnswers, t.quizPossible), `${t.quizzes} indított kvízkérdés`],
     ['Helyes válaszok', pctText(t.quizCorrect, t.quizGraded), `${nf(t.quizGraded)} értékelhető válaszból`],
   ];
-  $('#tiles').innerHTML = tiles.map(([l, v, s]) => `<div class="tile"><span>${esc(l)}</span><strong>${esc(v)}</strong><small>${esc(s)}</small></div>`).join('');
+  $('#tiles').innerHTML = tiles.map(([l, v, s]) => `<div class="tile"><span>${esc(l)}</span><strong class="num">${esc(v)}</strong><small>${esc(s)}</small></div>`).join('');
   $('#insights').innerHTML = insights().map((x) => `<li>${esc(x)}</li>`).join('');
-
-  const labels = data.daily.map((d) => dayLabel(d.day));
-  columnChart($('#c-part'), { labels, values: data.daily.map((d) => d.participants), name: 'résztvevő' });
-  columnChart($('#c-sig'), { labels, values: data.daily.map((d) => d.signals), name: 'jelzés' });
-  $('#t-part').innerHTML = dataTable(['Nap', 'Órák', 'Résztvevők'], data.daily.filter((d) => d.runs).map((d) => [d.day, d.runs, d.participants]));
-  $('#t-sig').innerHTML = dataTable(['Nap', 'Jelzések', 'Kérdések'], data.daily.filter((d) => d.runs).map((d) => [d.day, d.signals, d.questions]));
+  renderTrend();
 
   const max = Math.max(1, ...data.axes.flatMap((a) => [a.neg, a.pos]));
   $('#c-axes').innerHTML = AXES.map((a, i) => {
@@ -87,6 +100,16 @@ function renderOverview() {
 
   renderCompare(); renderQuizzes();
 }
+
+function renderTrend() {
+  if (!data) return;
+  const info = METRICS[metric];
+  $$('[data-metric]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.metric === metric)));
+  $('#figure').innerHTML = `<strong class="num">${nf(data.totals[metric])}</strong> <span class="muted small">${info.unit} ${days ? `az utolsó ${days} napban` : 'a teljes időszakban'}</span> ${trend(metric)}`;
+  areaChart($('#c-trend'), { labels: data.daily.map((d) => dayLabel(d.day)), values: data.daily.map((d) => d[metric]), name: info.unit });
+  $('#t-trend').innerHTML = dataTable(['Nap', 'Órák', 'Résztvevők', 'Jelzések', 'Kérdések'], data.daily.filter((d) => d.runs).map((d) => [d.day, d.runs, d.participants, d.signals, d.questions]));
+}
+$$('[data-metric]').forEach((b) => b.addEventListener('click', () => { metric = b.dataset.metric; hideTip(); renderTrend(); }));
 
 function insights() {
   const t = data.totals;
@@ -172,7 +195,7 @@ function renderRun() {
     </div>`;
   box.hidden = false;
   if (r.timeline.length) {
-    lineChart($('#r-conn'), { labels, series: [{ name: 'csatlakozott', color: 'var(--violet)', values: r.timeline.map((x) => x.connected) }] });
+    lineChart($('#r-conn'), { labels, series: [{ name: 'csatlakozott', color: 'var(--chart)', values: r.timeline.map((x) => x.connected) }] });
     AXES.forEach((a, i) => {
       const share = (k) => r.timeline.map((x) => (x.connected ? Math.min(100, Math.round((x.v[k] * 100) / x.connected)) : 0));
       lineChart($(`#r-ax${i}`), { labels, max: 100, unit: '%', height: 150, series: [{ name: a.neg, color: 'var(--neg)', values: share(i * 2) }, { name: a.pos, color: 'var(--pos)', values: share(i * 2 + 1) }] });
@@ -185,8 +208,22 @@ function renderRun() {
 }
 
 // ───────── alprojektek ─────────
+// jobb oldali kártyaoszlop: élő órák elöl, legfeljebb négy alprojekt
+function renderMini(q) {
+  const active = projects.filter((p) => !p.archived);
+  const list = active.filter((p) => !q || `${p.title} ${p.code} ${p.group}`.toLowerCase().includes(q)).sort((a, b) => (b.live > 0) - (a.live > 0));
+  const live = active.filter((p) => p.live).length;
+  $('#mini-count').textContent = `${active.length} aktív${live ? ` · ${live} élő óra` : ''}`;
+  $('#mini').innerHTML = list.length ? list.slice(0, 4).map((p) => `<a class="mini${p.live ? ' live' : ''}" href="/master/p/${esc(p.id)}">
+    <span class="row"><strong>${esc(p.title)}</strong>${p.live ? `<span class="chip live">● ${p.live} fő</span>` : ''}</span>
+    <small>${esc(p.group || 'Nincs csoport')}</small>
+    <span class="row"><span class="code">${esc(p.code)}</span><small>${p.runs} óra · ${p.participants} résztvevő</small></span></a>`).join('')
+    : `<p class="muted small">${active.length ? 'Nincs a keresésnek megfelelő alprojekt.' : 'Még nincs alprojekt. A „+” gombbal hozhatod létre az elsőt.'}</p>`;
+}
+
 function renderProjects() {
-  const q = $('#p-search').value.trim().toLowerCase(); const g = $('#p-group').value; const arch = $('#p-archived').checked;
+  const q = $('#p-search').value.trim().toLowerCase();
+  renderMini(q); const g = $('#p-group').value; const arch = $('#p-archived').checked;
   const list = projects.filter((p) => p.archived === arch && (!g || p.group === g) && (!q || `${p.title} ${p.code} ${p.group}`.toLowerCase().includes(q)));
   $('#projects').innerHTML = list.length ? list.map((p) => `<article class="card project${p.archived ? ' archived' : ''}" data-id="${esc(p.id)}">
     <div class="row" style="justify-content:space-between"><span class="chip">${esc(p.group || 'Nincs csoport')}</span>${p.archived ? '<span class="chip off">Archivált</span>' : p.live ? `<span class="chip live">● élő: ${p.live} fő</span>` : '<span class="chip off">Nem aktív</span>'}</div>
@@ -218,7 +255,8 @@ $('#projects').addEventListener('click', async (e) => {
   } else b.disabled = false;
 });
 
-$('#p-new').addEventListener('click', () => { $('#new-form').reset(); $('#new-error').textContent = ''; $('#new-dialog').showModal(); });
+$$('[data-new]').forEach((b) => b.addEventListener('click', () => { $('#new-form').reset(); $('#new-error').textContent = ''; $('#new-dialog').showModal(); }));
+$('#p-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') location.hash = 'alprojektek'; });
 $('#new-dialog [data-close]').addEventListener('click', () => $('#new-dialog').close());
 $('#new-form').addEventListener('submit', async (e) => {
   e.preventDefault();

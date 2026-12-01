@@ -1,7 +1,7 @@
 # CLASSonar
 
 Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, módszertan), hallgatói kérdésekkel és kvízzel.
-**Verzió: v0.2 (2026-12-01)**
+**Verzió: v0.3 (2026-12-01)**
 
 ## Nézetek
 
@@ -12,7 +12,9 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 | `/master/p/<azonosító>` | master | alprojekt-szerkesztő: beállítások, kvízkérdések, QR-kódok, vászon-előnézet |
 | `/t/<KÓD>` | oktató | élő jelzések, kérdések, kvízvezérlés, óra lezárása |
 | `/s/<KÓD>` | hallgató | mobilnézet, név és PIN nélkül |
-| `/screen/<KÓD>` | vetítés | 420×280-as widget (`?theme=light` világos változat); csak ez ágyazható be |
+| `/screen/<KÓD>` | vetítés | 420×280-as widget (`?theme=light` világos változat); beágyazható |
+| `/demo` | bárki | bemutató virtuális hallgatókkal; a böngészőben fut, adatbázist nem érint |
+| `/ppt` + `/manifest.xml` | PowerPoint | tartalom-bővítmény: a vászon a dián; a munkamenet-kód a bemutatófájlban tárolódik |
 
 ## Felépítés
 
@@ -22,7 +24,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Telepítés
 
-1. Adatbázis: `supabase/migrations/001_cs_init.sql` futtatása.
+1. Adatbázis: a `supabase/migrations/` fájljainak futtatása sorrendben (`001_cs_init.sql`, `002_cs_v03.sql`). A v0.3 frontend a 002-es migrációt igényli.
 2. Vercel környezeti változók: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. A kulcs nem kerül a repóba és a böngészőbe.
 3. Master fiók létrehozása vagy jelszócsere – a Supabase SQL Editorban, saját jelszóval (legalább 10 karakter):
 
@@ -34,7 +36,8 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Szabályok
 
-- Küszöb: alapból sárga 30%, piros 50% a csatlakozott (20 mp-en belül jelentkező) hallgatókhoz képest, és legalább 3 azonos irányú jelzés; 10 százalékpont hiszterézis; egy jelzés 120 mp-ig él.
+- Küszöb: alapból sárga 30%, piros 50% a csatlakozott (20 mp-en belül jelentkező) hallgatókhoz képest; 3-nál kevesebb csatlakozott hallgatónál nincs jelzés („kevés jelző”); 10 százalékpont hiszterézis; egy jelzés 120 mp-ig él.
+- Kérdésmoderálás (alapból bekapcsolva): a vásznon csak az oktató által kivetített kérdés látszik.
 - Vászon-prioritás: kvíz → hallgatói kérdés → jelzések; üres teremnél vagy oktatói kérésre QR-kód.
 - Kvíz: 2–5 válasz, 1–3 perc; helyes válasz: 1000 × (1 − 0,5 × eltelt idő / időablak) pont.
 - Óra: az első csatlakozással vagy kvízindítással kezdődik; az oktató zárja le, vagy 3 óra tétlenség után a következő hozzáféréskor zárul.
@@ -49,13 +52,19 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 ## Ismert korlátok / következő lépések
 
 - 300 fős terhelésteszt még nem történt. Az adatbázis (KM-dev) más alkalmazásokkal közös.
-- Nincs saját PowerPoint-bővítménycsomag, kérdésmoderálás (előszűrés) és virtuálishallgató-szimuláció.
+- A PowerPoint-bővítmény manifesztje a Microsoft leírása alapján készült, de valódi PowerPointban még nincs kipróbálva; szervezeti telepítéshez M365-rendszergazda kell.
+- A moderálás előszűrés a vetítés előtt; automatikus tartalomszűrés nincs.
 - Teljes WCAG 2.2 AA ellenőrzés még nem készült.
 
 ## Változásnapló
 
+- **v0.3 (2026-12-01):** üveghatású arculat az MH színpalettával és áttűnő címeres mintával; átrendezett master dashboard (oldalsáv, trendek, területdiagram, alprojekt-kártyák); javítás: a minimumlétszám a csatlakozott hallgatókra vonatkozik; kérdésmoderálás; kvíz azonnali lezárása; küszöbjelölős mérők; mintakérdések; bemutató oldal; PowerPoint tartalom-bővítmény.
 - **v0.2 (2026-12-01):** első szerveroldali változat: adatbázis, valódi telefonos csatlakozás, master dashboard analitikával, szerkesztő, B logó, gránátos belépőoldal.
 
 ## Külső elemek
 
-qrcode-generator (MIT, Kazuhiko Arase), Bricolage Grotesque és Space Grotesk (SIL OFL), three.js (MIT, a belépőoldalba fordítva).
+qrcode-generator (MIT, Kazuhiko Arase), Montserrat és Tinos (SIL OFL), three.js (MIT, a belépőoldalba fordítva). A Times New Roman a felhasználó gépén telepített rendszerbetű, a repó nem tartalmazza.
+
+## Arculati elemek
+
+A háttérminta a Magyar Honvédség mintalapjáról kivágott címer. Ez hivatalos jelkép: nyilvános használata előtt a jogosultságot tisztázni kell.

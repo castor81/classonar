@@ -1,4 +1,5 @@
 import { $, $$, LETTERS, esc, mountBrand, rpc, store, url, qrSvg, toast } from './common.js';
+import { SAMPLE_QUIZZES } from './samples.js';
 
 mountBrand();
 const session = store.get('cs_master');
@@ -22,6 +23,7 @@ function fill(p) {
   const f = $('#settings');
   ['title', 'group', 'warn', 'alert', 'min', 'ttl', 'hyst'].forEach((k) => { f.elements[k].value = p[k]; });
   f.elements.pin.value = '';
+  f.elements.moderate.checked = p.moderate !== false;
   $('#head-title').textContent = p.title; $('#head-code').textContent = p.code; $('#head-code').hidden = false;
   document.title = `CLASSonar – ${p.title}`;
 }
@@ -32,6 +34,7 @@ function connect() {
   Object.entries(links).forEach(([k, v]) => { const a = $(`#url-${k}`); a.href = v; a.textContent = v; });
   $('#qr-s').innerHTML = qrSvg(links.s); $('#qr-t').innerHTML = qrSvg(links.t);
   $('#open-teacher').href = `/t/${c}`; $('#open-screen').href = `/screen/${c}`;
+  $('#ppt-code').textContent = c;
   if (!project.archived) $('#preview').src = `/screen/${c}`;
   else $('#previewbox').innerHTML = '<p class="chip off">Archivált alprojekt – a kód nem aktív.</p>';
   fitPreview();
@@ -48,6 +51,7 @@ $('#settings').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('#settings-error').textContent = '';
   const d = Object.fromEntries(new FormData(e.target));
+  d.moderate = e.target.elements.moderate.checked;
   const r = await call('cs_project_save', { p_id: project.id, p_data: d });
   if (!r.ok) { $('#settings-error').textContent = r.message || 'A mentés nem sikerült.'; return; }
   fill(r.project); toast('Beállítások mentve.');
@@ -92,6 +96,13 @@ $('#add-quiz').addEventListener('click', () => {
   quizzes.push({ id: null, body: '', options: ['', ''], correct: 0, duration: 60 });
   setDirty(true); renderQuizzes();
   $('#quizzes').lastElementChild.querySelector('textarea').focus();
+});
+$('#add-samples').addEventListener('click', () => {
+  const have = new Set(quizzes.map((q) => q.body.trim()));
+  const add = SAMPLE_QUIZZES.filter((q) => !have.has(q.body));
+  if (!add.length) { toast('A mintakérdések már szerepelnek a listában.'); return; }
+  quizzes.push(...add.map((q) => ({ ...q, id: null, options: [...q.options] })));
+  setDirty(true); renderQuizzes(); toast(`${add.length} mintakérdés hozzáadva – még menteni kell.`);
 });
 $('#save-quizzes').addEventListener('click', async (e) => {
   $('#quiz-error').textContent = '';

@@ -12,15 +12,17 @@
     @media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
     .fields .wide { grid-column: 1 / -1; }
-    .quiz { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface-2); }
+    .quiz { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 13px; background: var(--inset); min-width: 0; }
     .quiz textarea { width: 100%; min-height: 56px; resize: vertical; }
     .answer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
     .qrs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
     .qrs .qr { width: 100%; max-width: 220px; }
     .url { word-break: break-all; font-size: .8rem; }
-    .preview { width: 420px; height: 280px; border: 0; border-radius: 12px; display: block; }
+    .preview { width: 420px; height: 280px; border: 0; border-radius: 16px; display: block; }
     .previewbox { overflow: hidden; }
-    .savebar { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 0 0; justify-content: space-between; }
+    .savebar { position: sticky; bottom: 8px; z-index: 2; background: rgba(40, 38, 28, .92); border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 9px 12px; justify-content: space-between; }
+    .moderate { align-items: flex-start; }
+    .ppt ol { margin: 0; padding-left: 1.15rem; font-size: .84rem; display: flex; flex-direction: column; gap: 5px; }
   </style>
 </head>
 <body>
@@ -44,11 +46,12 @@
             <label class="field">Új oktatói PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" placeholder="változatlan"></label>
             <label class="field">Sárga küszöb (%)<input name="warn" type="number" min="5" max="95" required></label>
             <label class="field">Piros küszöb (%)<input name="alert" type="number" min="10" max="100" required></label>
-            <label class="field">Legalább ennyi jelző (fő)<input name="min" type="number" min="1" max="100" required></label>
+            <label class="field">Legkisebb létszám (fő)<input name="min" type="number" min="1" max="100" required></label>
             <label class="field">Jelzés érvényessége (mp)<input name="ttl" type="number" min="30" max="600" required></label>
             <label class="field">Hiszterézis (százalékpont)<input name="hyst" type="number" min="0" max="30" required></label>
           </div>
-          <p class="muted small">Az arány a csatlakozott (20 mp-en belül jelentkező) hallgatókra vonatkozik. PIN-cserekor a meglévő oktatói belépések megszűnnek.</p>
+          <label class="check moderate"><input type="checkbox" name="moderate"> Kérdések moderálása: a vásznon csak az a kérdés látszik, amelyet az oktató kivetít</label>
+          <p class="muted small">Az arány a csatlakozott (20 mp-en belül jelentkező) hallgatókra vonatkozik; a megadott létszám alatt nincs jelzés („kevés jelző”). PIN-cserekor a meglévő oktatói belépések megszűnnek.</p>
           <p class="error" id="settings-error" role="alert"></p>
           <div class="row end"><button class="btn primary" type="submit">Beállítások mentése</button></div>
         </form>
@@ -56,7 +59,7 @@
         <section class="card stack">
           <header><h2>Kvízkérdések</h2><span class="muted small" id="quiz-count"></span></header>
           <div class="stack" id="quizzes"></div>
-          <button class="btn" id="add-quiz" type="button">+ Új kérdés</button>
+          <div class="row"><button class="btn" id="add-quiz" type="button">+ Új kérdés</button><button class="btn" id="add-samples" type="button">Mintakérdések hozzáadása</button></div>
           <p class="error" id="quiz-error" role="alert"></p>
           <div class="row savebar"><span class="chip warn" id="dirty" hidden>Nem mentett módosítás</span><span></span><button class="btn primary" id="save-quizzes" type="button">Kérdések mentése</button></div>
         </section>
@@ -70,9 +73,14 @@
             <div class="stack" style="gap:6px;align-items:center"><h3>Oktató (PIN-nel)</h3><div class="qr" id="qr-t" role="img" aria-label="Oktatói QR-kód"></div><a class="url" id="url-t" target="_blank" rel="noopener"></a><button class="btn sm" data-copy="url-t" type="button">Link másolása</button><button class="btn sm" data-png="qr-t" type="button">QR letöltése</button></div>
           </div>
         </section>
-        <section class="card stack">
+        <section class="card stack ppt">
           <header><h2>PowerPoint-beágyazás</h2></header>
-          <p class="small">A dia jobb alsó sarkába, egy webnézetet megjelenítő tartalom-bővítménybe (kb. 420×280 px) ezt a címet add meg:</p>
+          <ol>
+            <li>Töltsd le a CLASSonar tartalom-bővítmény leírófájlját: <a href="/manifest.xml" download="classonar-manifest.xml">classonar-manifest.xml</a></li>
+            <li>PowerPoint weben vagy Windowson töltsd fel saját bővítményként (szervezeti szinten az M365-rendszergazda telepítheti).</li>
+            <li>Szúrd be a diára, húzd a jobb alsó sarokba (kb. 420×280 px), és add meg benne a kódot: <strong class="code" id="ppt-code"></strong></li>
+          </ol>
+          <p class="small">Tartalék megoldás: ugyanez a vászon külön böngészőablakban is megnyitható:</p>
           <a class="url" id="url-w" target="_blank" rel="noopener"></a>
           <div class="row"><button class="btn sm" data-copy="url-w" type="button">Cím másolása</button><span class="muted small">Világos változat: a cím végére <code>?theme=light</code></span></div>
           <div class="previewbox" id="previewbox"><iframe class="preview" id="preview" title="A vászon élő előnézete"></iframe></div>

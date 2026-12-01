@@ -8,32 +8,43 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/cs.css">
   <style>
-    html, body { height: 100%; overflow: hidden; }
-    body { background: #14112B; }
-    body.light { background: var(--bg); }
+    html, body { height: 100%; overflow: hidden; min-height: 0; }
+    body { min-height: 100%; }
     /* rögzített 420×280-as színpad, a rendelkezésre álló helyre méretezve */
-    #stage { position: fixed; left: 50%; top: 50%; width: 420px; height: 280px; padding: 10px; display: flex; flex-direction: column; gap: 7px; transform-origin: center; font-size: 14px; }
-    .dark { color: #fff; --surface-2: #221E42; --ink: #fff; --ink-2: #C9C5E6; --ink-3: #A29DC4; --neg: #8F7BFF; --pos: #FF6B8A; --warn-bg: #4A3A06; --alert-bg: #541B2A; --ok-bg: #123D3A; --ok-ink: #7FF2E2; --alert: #FF5A5A; --teal: #2EE6D0; }
-    .dark .banner.l2 { color: #1A0505; }
+    #stage { position: fixed; left: 50%; top: 50%; width: 420px; height: 280px; padding: 9px; display: flex; flex-direction: column; gap: 6px; transform-origin: center; font-size: 14px; }
+    /* világos változat (?theme=light) */
+    html:has(body.light) { background: #e4dfca linear-gradient(150deg, #f4f0e0, #e4dfca 55%, #d3ccae) fixed; }
+    body.light { color-scheme: light; --ink: #262a3d; --ink-2: #3d4052; --ink-3: #55563f; --line: rgba(38, 42, 61, .16); --line-2: rgba(38, 42, 61, .26); --inset: rgba(255, 253, 244, .66); --track: rgba(88, 88, 87, .20); --accent: #7a560a; --neg: #2f66b5; --pos: #a45d0c; --ok-bg: #dbe3ae; --ok-ink: #343c10; --warn: #b5850f; --warn-bg: #f6e2a8; --alert: #a43b26; --alert-bg: #f3cdc3; }
+    body.light::before { opacity: .45; }
+    html:has(body.light)::after { opacity: .3; }
+    body.light::after { background: var(--khaki); opacity: .13; }
+    body.light .wordmark b { color: #8a6208; } body.light .wordmark i { color: var(--khaki); }
+    body.light .banner.l1 { background: #f0bd45; }
+    body.light .dbar > em { background: var(--ink); }
+    body.light .dbar u { background: rgba(38, 42, 61, .4); } body.light .dbar u.hi { background: rgba(38, 42, 61, .75); }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-    .top .brand { font-size: 15px; gap: 5px; }
+    .top .brand { font-size: 17px; gap: 5px; }
     .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .view.pane { background: var(--glass); border: 1px solid var(--line); border-top-color: var(--line-2); border-radius: 16px; padding: 10px 12px; }
+    body.light .view.pane { background: rgba(255, 253, 244, .58); }
     #v-signals .axes { gap: 5px; flex: 1; justify-content: center; }
-    #v-signals .axis { padding: 5px 9px; font-size: 15px; }
-    #v-signals .banner { font-size: 19px; padding: 6px; }
+    #v-signals .axis { padding: 4px 10px; font-size: 15px; }
+    #v-signals .axis-note { display: none; }
+    #v-signals .banner { font-size: 21px; padding: 5px 8px; }
+    #v-signals .banner.low { font-size: 12px; padding: 8px; }
     #v-qr { flex-direction: row; align-items: center; gap: 14px; }
-    #v-qr .qr { width: 210px; flex: none; }
-    #v-qr .code { font-size: 30px; display: block; }
-    #v-question { justify-content: center; align-items: center; text-align: center; background: var(--surface-2); border-radius: 14px; padding: 14px; border: 3px solid var(--neg); }
-    #q-body { font-family: var(--font-head); font-weight: 700; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
-    #q-body.long { font-size: 17px; }
-    #v-quiz h2 { font-size: 16px; overflow-wrap: anywhere; max-height: 3.5em; overflow: hidden; }
+    #v-qr .qr { width: 206px; flex: none; }
+    #v-qr .code { font-size: 28px; display: block; }
+    #v-question { justify-content: center; align-items: center; text-align: center; border: 2px solid var(--accent); }
+    #q-body { font-family: var(--font-head); font-weight: 700; font-size: 25px; line-height: 1.2; overflow-wrap: anywhere; }
+    #q-body.long { font-size: 19px; }
+    #v-quiz h2 { font-size: 18px; overflow-wrap: anywhere; max-height: 3.45em; overflow: hidden; }
     #v-quiz .opts { gap: 4px; font-size: 13px; flex: 1; min-height: 0; justify-content: center; }
-    #v-quiz .opt { padding: 3px 8px; min-height: 0; }
+    #v-quiz .opt { padding: 2px 8px; min-height: 0; }
     #v-quiz .opt > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .podium { display: flex; gap: 6px; }
-    .podium div { flex: 1; text-align: center; background: var(--surface-2); border-radius: 9px; padding: 3px; font-size: 12px; }
-    .podium b { display: block; font-family: var(--font-head); font-size: 14px; }
+    .podium div { flex: 1; text-align: center; background: var(--inset); border-radius: 9px; padding: 2px; font-size: 11px; }
+    .podium b { display: block; font-size: 13px; }
   </style>
 </head>
 <body class="dark">
@@ -42,14 +53,14 @@
       <span class="brand" data-brand></span>
       <span><span class="chip" id="count">0 fő</span> <span id="top-code" class="code"></span></span>
     </div>
-    <section class="view" id="v-msg" style="justify-content:center;text-align:center"><p id="msg">Betöltés…</p></section>
-    <section class="view" id="v-qr" hidden>
+    <section class="view pane" id="v-msg" style="justify-content:center;text-align:center"><p id="msg">Betöltés…</p></section>
+    <section class="view pane" id="v-qr" hidden>
       <div class="qr" id="qr" role="img" aria-label="Csatlakozási QR-kód"></div>
       <div><h2 id="qr-title">Csatlakozz!</h2><p class="small" id="qr-url"></p><span class="code" id="qr-code"></span><p class="muted small">Nem kell név, sem PIN.</p></div>
     </section>
     <section class="view" id="v-signals" hidden><div class="axes" id="axes"></div><div class="banner" id="banner" role="status"></div></section>
-    <section class="view" id="v-question" hidden aria-live="polite"><span class="chip" id="q-who"></span><p id="q-body"></p><span class="muted small" id="q-more"></span></section>
-    <section class="view" id="v-quiz" hidden>
+    <section class="view pane" id="v-question" hidden aria-live="polite"><span class="chip" id="q-who"></span><p id="q-body"></p><span class="muted small" id="q-more"></span></section>
+    <section class="view pane" id="v-quiz" hidden>
       <div class="row" style="justify-content:space-between;font-size:12px"><span class="chip" id="quiz-answered"></span><span class="chip num" id="quiz-time"></span></div>
       <h2 id="quiz-body"></h2><div class="opts" id="quiz-opts"></div><div class="podium" id="podium" hidden></div>
     </section>

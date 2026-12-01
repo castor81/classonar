@@ -3,27 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F1EEFF">
+  <meta name="theme-color" content="#262A3D">
   <meta name="robots" content="noindex">
   <title>CLASSonar – Hallgató</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/cs.css">
   <style>
-    .page { max-width: 520px; }
-    .appbar { justify-content: space-between; }
-    .sig { display: flex; flex-direction: column; gap: 8px; }
+    .page, .appbar { max-width: 540px; }
+    .appbar { width: calc(100% - 24px); justify-content: space-between; }
+    .card { padding: 17px; }
+    .sig { display: flex; flex-direction: column; gap: 9px; }
+    .sig + .sig { border-top: 1px solid var(--line); padding-top: 13px; }
     .sig-head { display: flex; justify-content: space-between; align-items: baseline; }
-    .seg { display: grid; grid-template-columns: 1fr .8fr 1fr; gap: 6px; }
-    .seg button { font: 600 .92rem var(--font-body); min-height: 56px; padding: 6px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
-    .seg button[aria-pressed="true"][data-v="-1"] { background: var(--neg); border-color: var(--neg); color: #fff; }
-    .seg button[aria-pressed="true"][data-v="1"] { background: var(--pos); border-color: var(--pos); color: #fff; }
-    .seg button[aria-pressed="true"][data-v="0"] { background: var(--teal); border-color: var(--teal); color: #fff; }
-    .ttl { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
-    .ttl i { display: block; height: 100%; width: 0; background: var(--ink-3); transition: width 1s linear; }
+    .seg { display: grid; grid-template-columns: 1fr .8fr 1fr; gap: 5px; padding: 5px; border-radius: 17px; background: var(--track); }
+    .seg button { font: 600 .84rem var(--font-body); min-height: 56px; padding: 6px; border-radius: 13px; border: 1px solid var(--line); background: var(--inset); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; transition: background .2s; }
+    .seg button[aria-pressed="true"] { border-color: rgba(255, 255, 255, .55); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); font-weight: 700; }
+    .seg button[aria-pressed="true"][data-v="-1"] { background: var(--neg); color: #07101f; }
+    .seg button[aria-pressed="true"][data-v="1"] { background: var(--pos); color: #1d0f00; }
+    .seg button[aria-pressed="true"][data-v="0"] { background: var(--ok); color: #1d230a; }
+    .ttl { height: 4px; border-radius: 4px; background: var(--track); overflow: hidden; }
+    .ttl i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
     textarea { width: 100%; min-height: 84px; resize: vertical; }
     .answers button { width: 100%; justify-content: flex-start; text-align: left; min-height: 54px; }
-    .quizcard { border: 3px solid var(--violet); }
-    .join input { text-transform: uppercase; font-family: var(--font-head); font-size: 1.8rem; letter-spacing: .2em; text-align: center; width: 100%; }
+    .quizcard { border: 2px solid var(--accent); }
+    .join input { text-transform: uppercase; font-weight: 700; font-size: 1.7rem; letter-spacing: .2em; text-align: center; width: 100%; }
   </style>
 </head>
 <body>
@@ -57,7 +60,7 @@
       <section class="card stack">
         <h2><label for="q">Kérdésed van?</label></h2>
         <form id="q-form" class="stack">
-          <textarea id="q" maxlength="200" placeholder="Írd le röviden – névtelenül jelenik meg a vásznon."></textarea>
+          <textarea id="q" maxlength="200" placeholder="Írd le röviden – névtelenül jut el az oktatóhoz."></textarea>
           <div class="row" style="justify-content:space-between"><span class="muted small num" id="q-count">0 / 200</span><button class="btn primary" id="q-send" type="submit">Kérdés küldése</button></div>
         </form>
         <p class="muted small">A rendszer nevet nem kér; az óra végéig csak egy eszközazonosító lenyomatát (hash) tárolja.</p>

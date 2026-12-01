@@ -11,13 +11,16 @@
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
     @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
     #axes .axis { font-size: 1.05rem; padding: 10px 12px; }
-    .question { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
-    .question.first { border: 2px solid var(--violet); }
+    .question { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: var(--radius-s); background: var(--inset); border: 2px solid transparent; }
+    .question.first { border-color: var(--accent); background: var(--accent-soft); }
+    .question .row { margin-left: auto; }
+    .done summary { cursor: pointer; font-size: .8rem; color: var(--ink-3); }
+    .done p { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-size: .86rem; }
     .question p { overflow-wrap: anywhere; min-width: 0; }
     .quizitem { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
     .quizitem:first-child { border-top: 0; }
     .quizitem div { min-width: 0; overflow-wrap: anywhere; }
-    .login { max-width: 380px; margin: 6vh auto 0; }
+    .login { width: min(420px, 100%); margin: 6vh auto 0; }
     .login input { font-size: 1.6rem; text-align: center; letter-spacing: .3em; width: 100%; }
     #qr-box .qr { width: 220px; max-width: 100%; }
   </style>
@@ -66,6 +69,7 @@
       <div class="stack">
         <section class="card stack">
           <header><h2>Hallgatói kérdések</h2><span class="chip" id="q-badge">0</span></header>
+          <p class="muted small" id="q-mode"></p>
           <div class="stack" id="questions" aria-live="polite"></div>
         </section>
         <section class="card stack" id="active-quiz" hidden></section>

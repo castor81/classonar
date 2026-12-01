@@ -1,5 +1,5 @@
 // CLASSonar – közös modul
-export const VERSION = 'v0.2 · 2026-12-01';
+export const VERSION = 'v0.3 · 2026-12-01';
 
 export const AXES = [
   { name: 'Tempó', neg: 'Túl lassú', pos: 'Túl gyors', negAct: 'Gyorsíts!', posAct: 'Lassíts!' },
@@ -15,13 +15,13 @@ export const pctText = (a, b) => (b > 0 ? `${Math.round((a * 100) / b)}%` : '–
 export const dateTime = (iso) => (iso ? new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso)) : '–');
 export const clock = (s) => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
-export function logo(variant = 'light') {
-  const [a, b, c] = variant === 'dark' ? ['#8F7BFF', '#FF6B8A', '#2EE6D0'] : ['#5B3DF5', '#E0295A', '#007F75'];
+export function logo(variant = 'dark') {
+  const [a, b, c] = variant === 'dark' ? ['#E4DFCA', '#D9A22E', '#8FA9CF'] : ['#645D45', '#B5850F', '#6C87AC'];
   return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect x="8" y="38" width="22" height="46" rx="11" fill="${a}"/><rect x="39" y="12" width="22" height="72" rx="11" fill="${b}"/><rect x="70" y="28" width="22" height="56" rx="11" fill="${c}"/><circle cx="19" cy="20" r="9" fill="${a}"/><circle cx="81" cy="10" r="8" fill="${c}"/></svg>`;
 }
 export const wordmark = () => '<span class="wordmark">CLAS<b>S</b><i>onar</i></span>';
 
-export function mountBrand(variant = 'light') {
+export function mountBrand(variant = 'dark') {
   $$('[data-brand]').forEach((el) => { el.innerHTML = `${logo(variant)}${wordmark()}`; el.setAttribute('aria-label', 'CLASSonar'); });
   $$('[data-version]').forEach((el) => { el.textContent = `CLASSonar ${VERSION}`; });
 }
@@ -91,27 +91,41 @@ export function poll(fn, ms) {
   return { now: tick, stop() { stopped = true; clearTimeout(timer); } };
 }
 
-// Jelzéssávok: a struktúra egyszer épül fel, utána csak frissül (így animálható).
-export function renderAxes(el, axes) {
+// Jelzéssávok küszöbjelölőkkel: a struktúra egyszer épül fel, utána csak frissül (így animálható).
+// th = { warn, alert, min }; low = a csatlakozottak száma a minimum alatt van.
+export function renderAxes(el, axes, th, low = false) {
+  const t = th ?? { warn: 30, alert: 50, min: 3 };
+  const max = Math.min(100, Math.max(70, t.alert + 10));
   if (el.childElementCount !== 3) {
-    el.innerHTML = AXES.map((a) => `<div class="axis"><div class="axis-head"><span>${esc(a.neg)} <b data-n></b></span><strong>${esc(a.name)}</strong><span><b data-p></b> ${esc(a.pos)}</span></div><div class="dbar" aria-hidden="true"><div><i class="neg"></i></div><em></em><div><i class="pos"></i></div></div></div>`).join('');
+    const marks = (side) => `<u data-w style="${side}:0"></u><u data-a class="hi" style="${side}:0"></u>`;
+    el.innerHTML = AXES.map((a) => `<div class="axis"><div class="axis-head"><span>${esc(a.neg)} <b data-n></b></span><strong>${esc(a.name)}</strong><span><b data-p></b> ${esc(a.pos)}</span></div><div class="dbar" aria-hidden="true"><div><i class="neg"></i>${marks('right')}</div><em></em><div><i class="pos"></i>${marks('left')}</div></div><span class="axis-note" data-note></span></div>`).join('');
   }
   [...el.children].forEach((row, i) => {
-    const x = axes?.[i] ?? { neg: 0, pos: 0, negPct: 0, posPct: 0, level: 0 };
+    const x = axes?.[i] ?? { neg: 0, pos: 0, negPct: 0, posPct: 0, level: 0, dir: 0 };
     row.className = `axis l${x.level}`;
     row.querySelector('[data-n]').textContent = `${Math.round(x.negPct)}%`;
     row.querySelector('[data-p]').textContent = `${Math.round(x.posPct)}%`;
-    row.querySelector('i.neg').style.width = `${Math.min(100, x.negPct)}%`;
-    row.querySelector('i.pos').style.width = `${Math.min(100, x.posPct)}%`;
-    row.title = `${AXES[i].name}: ${AXES[i].neg} ${x.neg} fő, ${AXES[i].pos} ${x.pos} fő`;
+    row.querySelector('i.neg').style.width = `${Math.min(100, (x.negPct * 100) / max)}%`;
+    row.querySelector('i.pos').style.width = `${Math.min(100, (x.posPct * 100) / max)}%`;
+    row.querySelectorAll('.dbar > div').forEach((half, side) => {
+      const prop = side ? 'left' : 'right';
+      half.querySelector('[data-w]').style[prop] = `${(t.warn * 100) / max}%`;
+      half.querySelector('[data-a]').style[prop] = `${(t.alert * 100) / max}%`;
+    });
+    const label = x.dir < 0 ? AXES[i].neg : AXES[i].pos;
+    const pct = Math.round(x.dir < 0 ? x.negPct : x.posPct);
+    row.querySelector('[data-note]').textContent = low ? `kevés jelző (min. ${t.min} hallgató)`
+      : x.level === 2 ? `JELZÉS: ${pct}% – ${label}` : x.level === 1 ? `Figyelem: ${pct}% – ${label}` : 'rendben';
+    row.title = `${AXES[i].name}: ${AXES[i].neg} ${x.neg} fő, ${AXES[i].pos} ${x.pos} fő. Küszöbök: ${t.warn}% és ${t.alert}%.`;
   });
 }
 
-export function renderBanner(el, top) {
-  if (!top) { el.className = 'banner'; el.textContent = '✓ Rendben, folytasd!'; return; }
+export function renderBanner(el, top, low = false, th) {
+  const set = (cls, text) => { el.className = `banner${cls}`; if (el.textContent !== text) el.textContent = text; };
+  if (low) return set(' low', `Gyűjtjük a jelzéseket… (legalább ${th?.min ?? 3} csatlakozott hallgató kell)`);
+  if (!top) return set('', '✓ Minden rendben, folytasd!');
   const a = AXES[top.axis];
-  el.className = `banner l${top.level}`;
-  el.textContent = `${top.level === 2 ? '⚠' : '●'} ${top.dir < 0 ? a.negAct : a.posAct}`;
+  return set(` l${top.level}`, `${top.level === 2 ? '⚠' : '●'} ${top.dir < 0 ? a.negAct : a.posAct}`);
 }
 
 export const LETTERS = ['A', 'B', 'C', 'D', 'E'];

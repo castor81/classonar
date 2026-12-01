@@ -4,6 +4,9 @@ const light = new URLSearchParams(location.search).get('theme') === 'light';
 document.body.className = light ? 'light' : 'dark';
 mountBrand(light ? 'light' : 'dark');
 
+const params = new URLSearchParams(location.search);
+// bemutató mód: az állapot a /demo oldaltól érkezik, szerverhívás nincs
+const demo = params.has('demo') && window.parent !== window;
 const code = codeFromPath();
 const stage = $('#stage');
 const fit = () => {
@@ -16,7 +19,17 @@ const view = (id) => ['msg', 'qr', 'signals', 'question', 'quiz'].forEach((v) =>
 let state = null;
 let failures = 0;
 
-if (/^[A-Z2-9]{6}$/.test(code)) {
+if (demo) {
+  $('#top-code').textContent = 'DEMÓ';
+  $('#qr').innerHTML = qrSvg(url('/demo'));
+  $('#qr-url').textContent = `${location.host}/demo`;
+  $('#qr-code').textContent = 'DEMÓ';
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== window.parent || e.data?.type !== 'cs-demo') return;
+    state = e.data.state; syncClock(state.now); render();
+  });
+  setInterval(tickQuiz, 500);
+} else if (/^[A-Z2-9]{6}$/.test(code)) {
   $('#top-code').textContent = code;
   const link = url(`/s/${code}`);
   $('#qr').innerHTML = qrSvg(link);
@@ -58,8 +71,8 @@ function render() {
   } else if (state.showQr || !state.connected) {
     view('qr');
   } else {
-    renderAxes($('#axes'), state.axes);
-    renderBanner($('#banner'), state.top);
+    renderAxes($('#axes'), state.axes, state.th, state.low);
+    renderBanner($('#banner'), state.top, state.low, state.th);
     view('signals');
   }
 }

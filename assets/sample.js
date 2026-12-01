@@ -23,7 +23,8 @@ export function sampleAnalytics(days) {
   const quiz = QUIZ.map(([pid, body]) => ({ title: PROJECTS.find((p) => p.id === pid).title, body, launches: 0, answered: 0, possible: 0, graded: 0, correct: 0 }));
   const T = { projects: PROJECTS.length, usedProjects: 0, runs: 0, participants: 0, signals: 0, alerts: 0, questions: 0, answered: 0, answerSeconds: 0, quizzes: 0, quizAnswers: 0, quizPossible: 0, quizGraded: 0, quizCorrect: 0 };
 
-  for (let i = span; i >= 1; i -= 1) {
+  // a legfrissebb naptól visszafelé: így a rövidebb és a hosszabb időszak közös napjai azonosak
+  for (let i = 0; i < span; i += 1) {
     const date = new Date(Date.now() - i * 86400000);
     const day = date.toISOString().slice(0, 10);
     const d = { day, runs: 0, participants: 0, signals: 0, questions: 0 };
@@ -47,13 +48,14 @@ export function sampleAnalytics(days) {
         T.quizzes += 1; T.quizAnswers += got; T.quizPossible += participants; T.quizGraded += got; T.quizCorrect += ok;
       });
       const started = `${day}T${String(8 + k * 3).padStart(2, '0')}:00:00Z`;
-      runs.unshift({ id: `s${runs.length}`, project: p.id, title: p.title, started, ended: new Date(Date.parse(started) + 45 * 60000).toISOString(), participants, peak: Math.round(participants * .94), signals, alerts, questions, quizzes });
+      runs.push({ id: `s${runs.length}`, project: p.id, title: p.title, started, ended: new Date(Date.parse(started) + 45 * 60000).toISOString(), participants, peak: Math.round(participants * .94), signals, alerts, questions, quizzes });
       Object.assign(acc, { runs: acc.runs + 1, participants: acc.participants + participants, signals: acc.signals + signals, alerts: acc.alerts + alerts, questions: acc.questions + questions, quizzes: acc.quizzes + quizzes });
       d.runs += 1; d.participants += participants; d.signals += signals; d.questions += questions;
       T.runs += 1; T.participants += participants; T.signals += signals; T.alerts += alerts; T.questions += questions; T.answered += answered; T.answerSeconds += answered * Math.round(40 + r() * 150);
     }
-    daily.push(d);
+    daily.unshift(d);
   }
+  runs.sort((a, b) => b.started.localeCompare(a.started));
   const used = [...per.values()].filter((p) => p.runs);
   T.usedProjects = used.length;
   return { ok: true, totals: T, daily, axes, projects: used, runs, quizzes: quiz.filter((q) => q.launches) };

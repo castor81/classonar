@@ -63,28 +63,33 @@ function render() {
   st.className = `chip ${state.run ? 'live' : 'off'}`;
   st.textContent = state.run ? 'Óra folyamatban' : 'Nincs futó óra';
   $('#counts').textContent = `${state.connected} csatlakozva · összesen ${state.joined}`;
-  renderAxes($('#axes'), state.axes);
-  renderBanner($('#banner'), state.top);
-  $('#thresholds').textContent = `Sárga ${state.warn}%, piros ${state.alert}% a csatlakozottakhoz képest; egy jelzés ${state.ttl} mp-ig él.`;
+  renderAxes($('#axes'), state.axes, state.th, state.low);
+  renderBanner($('#banner'), state.top, state.low, state.th);
+  $('#thresholds').textContent = `Sárga ${state.warn}%, piros ${state.alert}% a csatlakozottakhoz képest, legalább ${state.th?.min ?? 3} csatlakozott hallgatótól; egy jelzés ${state.ttl} mp-ig él.`;
   $('#show-qr').checked = state.showQr;
   $('#end-run').disabled = !state.run;
 
+  // a vásznon: moderáláskor a kivetített, enélkül a legrégebbi várakozó kérdés
+  const onScreen = state.moderate ? state.questions.find((x) => x.shown)?.id : state.questions[0]?.id;
   $('#q-badge').textContent = state.questions.length;
-  paint($('#questions'), state.questions.length
-    ? state.questions.map((q, i) => `<div class="question${i ? '' : ' first'}"><div><span class="muted small">Hallgató ${esc(q.num)}${i ? '' : ' · most a vásznon'}</span><p>${esc(q.body)}</p></div><button type="button" class="btn sm primary" data-answer="${esc(q.id)}">Megválaszolva</button></div>`).join('')
-    : '<p class="muted">Nincs várakozó kérdés.</p>');
+  $('#q-mode').textContent = state.moderate ? 'Moderált: a vásznon csak az jelenik meg, amit kivetítesz.' : 'Moderálás nélkül: a legrégebbi kérdés automatikusan a vásznon látszik.';
+  paint($('#questions'), (state.questions.length
+    ? state.questions.map((x) => `<div class="question${x.id === onScreen ? ' first' : ''}"><div><span class="muted small">Hallgató ${esc(x.num)}${x.id === onScreen ? ' · most a vásznon' : ''}</span><p>${esc(x.body)}</p></div><div class="row end">${state.moderate ? `<button type="button" class="btn sm" data-show="${esc(x.id)}" data-on="${x.shown ? '' : '1'}">${x.shown ? 'Levétel' : 'Kivetítés'}</button>` : ''}<button type="button" class="btn sm primary" data-answer="${esc(x.id)}">Megválaszolva</button></div></div>`).join('')
+    : '<p class="muted">Nincs várakozó kérdés.</p>')
+    + (state.done?.length ? `<details class="done"><summary>Megválaszolt kérdések (legutóbbi ${state.done.length})</summary>${state.done.map((x) => `<p><span class="chip">megválaszolva</span> <span class="muted small">Hallgató ${esc(x.num)}:</span> ${esc(x.body)}</p>`).join('')}</details>` : ''));
 
   const q = state.quiz;
   const box = $('#active-quiz');
+  const running = !!q && q.open && secondsLeft(q.endsAt) > 0;
   box.hidden = !q;
   if (q) {
-    const open_ = q.open && secondsLeft(q.endsAt) > 0;
-    paint(box, `<header><h2>Futó kvíz</h2><span><span class="chip">${esc(q.answered)} / ${esc(state.connected)} válasz</span> <span class="chip num" id="quiz-time"></span></span></header><p><strong>${esc(q.body)}</strong></p><div class="opts">${optionBars({ ...q, revealed: true, correct: q.correct })}</div><div class="row">${q.correct !== null && !q.revealed ? '<button type="button" class="btn primary" data-act="reveal">Megoldás mutatása</button>' : ''}<button type="button" class="btn${q.revealed || !open_ ? ' primary' : ''}" data-act="next">Tovább</button></div>${q.correct !== null && !q.revealed ? '<p class="muted small">A helyes válasz (✓) itt látszik, a vásznon csak a megoldás mutatása után.</p>' : ''}${q.revealed && q.top?.length ? `<p>${q.top.map((t, i) => `${i + 1}. Hallgató ${esc(t.num)} – <strong>${esc(t.score)}</strong> p`).join(' · ')}</p>` : ''}`);
+    const graded = q.correct !== null;
+    paint(box, `<header><h2>${running ? 'Futó kvíz' : 'Lezárt kvíz'}</h2><span><span class="chip">${esc(q.answered)} / ${esc(state.connected)} válasz</span> <span class="chip num" id="quiz-time"></span></span></header><p><strong>${esc(q.body)}</strong></p><div class="opts">${optionBars({ ...q, revealed: true, correct: q.correct })}</div><div class="row">${running ? '<button type="button" class="btn" data-act="close_quiz">Lezárás most</button>' : ''}${graded && !q.revealed ? `<button type="button" class="btn${running ? '' : ' primary'}" data-act="reveal">Megoldás mutatása</button>` : ''}<button type="button" class="btn${q.revealed || (!running && !graded) ? ' primary' : ''}" data-act="next">Tovább</button></div>${graded && !q.revealed ? '<p class="muted small">A helyes válasz (✓) itt látszik, a vásznon csak a megoldás mutatása után.</p>' : ''}${q.revealed && q.top?.length ? `<p>${q.top.map((t, i) => `${i + 1}. Hallgató ${esc(t.num)} – <strong>${esc(t.score)}</strong> p`).join(' · ')}</p>` : ''}`);
     tick();
   } else sigs['active-quiz'] = '';
 
   paint($('#quizzes'), state.quizzes.length
-    ? state.quizzes.map((z, i) => `<div class="quizitem"><div><strong>${i + 1}. ${esc(z.body)}</strong><br><span class="muted small">${z.options.length} válasz · ${z.duration / 60} perc${z.correct === null ? ' · nincs helyes válasz' : ` · helyes: ${LETTERS[z.correct]}`}${z.used ? ' · már elindítva ezen az órán' : ''}</span></div><button type="button" class="btn sm" data-start="${esc(z.id)}"${state.quiz?.quizId === z.id ? ' disabled' : ''}>Indítás</button></div>`).join('')
+    ? (running ? '<p class="muted small">Új kérdés a futó kvíz lezárása után indítható.</p>' : '') + state.quizzes.map((z, i) => `<div class="quizitem"><div><strong>${i + 1}. ${esc(z.body)}</strong><br><span class="muted small">${z.options.length} válasz · ${z.duration / 60} perc${z.correct === null ? ' · nincs helyes válasz' : ` · helyes: ${LETTERS[z.correct]}`}${z.used ? ' · már elindítva ezen az órán' : ''}</span></div><button type="button" class="btn sm" data-start="${esc(z.id)}"${running ? ' disabled' : ''}>Indítás</button></div>`).join('')
     : '<p class="muted">Ehhez a munkamenethez még nincs kvízkérdés. A szerkesztőben vehető fel.</p>');
 }
 
@@ -92,6 +97,8 @@ function tick() {
   const q = state?.quiz; const el = $('#quiz-time');
   if (!q || !el) return;
   const left = secondsLeft(q.endsAt);
+  // lejáratkor a gombok azonnal frissülnek
+  if (left <= 0 && q.open) { q.open = false; render(); return; }
   el.textContent = q.revealed ? 'Megoldás látható' : q.open && left > 0 ? clock(left) : 'Lejárt';
 }
 setInterval(tick, 500);
@@ -107,6 +114,7 @@ $('#panel').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.answer) { b.disabled = true; act('answer_question', { id: Number(b.dataset.answer) }); }
+  else if (b.dataset.show) { b.disabled = true; act('show_question', { id: Number(b.dataset.show), on: b.dataset.on === '1' }); }
   else if (b.dataset.start) { b.disabled = true; sigs.quizzes = ''; act('start_quiz', { quiz: b.dataset.start }); }
   else if (b.dataset.act) { b.disabled = true; act(b.dataset.act); }
 });

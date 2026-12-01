@@ -1,0 +1,130 @@
+import { $, $$, LETTERS, esc, mountBrand, rpc, store, url, qrSvg, toast } from './common.js';
+
+mountBrand();
+const session = store.get('cs_master');
+if (!session?.token) location.replace('/');
+const id = location.pathname.match(/\/master\/p\/([0-9a-f-]{36})/i)?.[1] ?? new URLSearchParams(location.search).get('id');
+let project = null;
+let quizzes = [];
+let dirty = false;
+
+function toLogin() { store.del('cs_master'); location.replace('/'); }
+async function call(fn, args) {
+  const r = await rpc(fn, { p_token: session?.token, ...args });
+  if (r.error === 'auth') toLogin();
+  return r;
+}
+const setDirty = (v) => { dirty = v; $('#dirty').hidden = !v; };
+window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+function fill(p) {
+  project = p;
+  const f = $('#settings');
+  ['title', 'group', 'warn', 'alert', 'min', 'ttl', 'hyst'].forEach((k) => { f.elements[k].value = p[k]; });
+  f.elements.pin.value = '';
+  $('#head-title').textContent = p.title; $('#head-code').textContent = p.code; $('#head-code').hidden = false;
+  document.title = `CLASSonar – ${p.title}`;
+}
+
+function connect() {
+  const c = project.code;
+  const links = { s: url(`/s/${c}`), t: url(`/t/${c}`), w: url(`/screen/${c}`) };
+  Object.entries(links).forEach(([k, v]) => { const a = $(`#url-${k}`); a.href = v; a.textContent = v; });
+  $('#qr-s').innerHTML = qrSvg(links.s); $('#qr-t').innerHTML = qrSvg(links.t);
+  $('#open-teacher').href = `/t/${c}`; $('#open-screen').href = `/screen/${c}`;
+  if (!project.archived) $('#preview').src = `/screen/${c}`;
+  else $('#previewbox').innerHTML = '<p class="chip off">Archivált alprojekt – a kód nem aktív.</p>';
+  fitPreview();
+}
+function fitPreview() {
+  const box = $('#previewbox'); const f = $('#preview');
+  if (!f || !box.clientWidth) return;
+  const s = Math.min(1, box.clientWidth / 420);
+  f.style.transform = `scale(${s})`; f.style.transformOrigin = 'top left'; box.style.height = `${280 * s}px`;
+}
+window.addEventListener('resize', fitPreview);
+
+$('#settings').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#settings-error').textContent = '';
+  const d = Object.fromEntries(new FormData(e.target));
+  const r = await call('cs_project_save', { p_id: project.id, p_data: d });
+  if (!r.ok) { $('#settings-error').textContent = r.message || 'A mentés nem sikerült.'; return; }
+  fill(r.project); toast('Beállítások mentve.');
+});
+
+function renderQuizzes() {
+  $('#quiz-count').textContent = `${quizzes.length} kérdés`;
+  $('#quizzes').innerHTML = quizzes.length ? quizzes.map((q, i) => `<fieldset class="quiz stack" data-i="${i}" style="gap:8px"><legend class="chip">${i + 1}. kérdés</legend>
+    <textarea data-f="body" maxlength="300" aria-label="${i + 1}. kérdés szövege" placeholder="Kérdés szövege">${esc(q.body)}</textarea>
+    ${q.options.map((o, j) => `<div class="answer"><label class="check" title="Helyes válasz"><input type="radio" name="c${i}" data-f="correct" value="${j}"${q.correct === j ? ' checked' : ''}><strong>${LETTERS[j]}</strong><span class="sr">helyes válasz</span></label><input data-f="option" data-j="${j}" maxlength="120" value="${esc(o)}" aria-label="${LETTERS[j]} válasz"><button type="button" class="btn sm" data-a="del-option" data-j="${j}" aria-label="${LETTERS[j]} válasz törlése"${q.options.length <= 2 ? ' disabled' : ''}>✕</button></div>`).join('')}
+    <div class="row"><button type="button" class="btn sm" data-a="add-option"${q.options.length >= 5 ? ' disabled' : ''}>+ Válasz</button>
+      <label class="check"><input type="radio" name="c${i}" data-f="correct" value=""${q.correct === null ? ' checked' : ''}> nincs helyes válasz</label>
+      <span style="flex:1"></span>
+      <label class="check">Időablak <select data-f="duration">${[60, 120, 180].map((s) => `<option value="${s}"${q.duration === s ? ' selected' : ''}>${s / 60} perc</option>`).join('')}</select></label>
+      <button type="button" class="btn sm" data-a="up" aria-label="Feljebb"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn sm" data-a="down" aria-label="Lejjebb"${i === quizzes.length - 1 ? ' disabled' : ''}>↓</button><button type="button" class="btn sm danger" data-a="del">Törlés</button></div></fieldset>`).join('')
+    : '<p class="muted">Még nincs kérdés. A radiógombbal jelöld a helyes választ; pontozni csak helyes válasszal ellátott kérdést lehet.</p>';
+}
+
+$('#quizzes').addEventListener('input', (e) => {
+  const box = e.target.closest('[data-i]'); const f = e.target.dataset.f;
+  if (!box || !f) return;
+  const q = quizzes[box.dataset.i];
+  if (f === 'body') q.body = e.target.value;
+  else if (f === 'option') q.options[e.target.dataset.j] = e.target.value;
+  else if (f === 'correct') q.correct = e.target.value === '' ? null : Number(e.target.value);
+  else if (f === 'duration') q.duration = Number(e.target.value);
+  setDirty(true);
+});
+$('#quizzes').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  const i = Number(b.closest('[data-i]').dataset.i); const q = quizzes[i]; const a = b.dataset.a;
+  if (a === 'add-option') q.options.push('');
+  else if (a === 'del-option') {
+    const j = Number(b.dataset.j); q.options.splice(j, 1);
+    if (q.correct === j) q.correct = null; else if (q.correct > j) q.correct -= 1;
+  } else if (a === 'del') { if (q.body && !window.confirm('Törlöd ezt a kérdést? (A mentésig visszavonható az oldal újratöltésével.)')) return; quizzes.splice(i, 1); }
+  else { const k = a === 'up' ? i - 1 : i + 1; [quizzes[i], quizzes[k]] = [quizzes[k], quizzes[i]]; }
+  setDirty(true); renderQuizzes();
+});
+$('#add-quiz').addEventListener('click', () => {
+  quizzes.push({ id: null, body: '', options: ['', ''], correct: 0, duration: 60 });
+  setDirty(true); renderQuizzes();
+  $('#quizzes').lastElementChild.querySelector('textarea').focus();
+});
+$('#save-quizzes').addEventListener('click', async (e) => {
+  $('#quiz-error').textContent = '';
+  e.target.disabled = true;
+  const r = await call('cs_quizzes_save', { p_id: project.id, p_quizzes: quizzes });
+  e.target.disabled = false;
+  if (!r.ok) { $('#quiz-error').textContent = r.message || 'A mentés nem sikerült.'; return; }
+  quizzes = r.quizzes; setDirty(false); renderQuizzes(); toast('Kérdések mentve.');
+});
+
+$$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const text = $(`#${b.dataset.copy}`).textContent;
+  try { await navigator.clipboard.writeText(text); toast('A vágólapra másolva.'); } catch { toast(text); }
+}));
+$$('[data-png]').forEach((b) => b.addEventListener('click', () => {
+  const svg = $(`#${b.dataset.png} svg`);
+  const copy = svg.cloneNode(true); copy.setAttribute('width', '1024'); copy.setAttribute('height', '1024');
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024); g.drawImage(img, 0, 0, 1024, 1024);
+    const a = document.createElement('a'); a.href = c.toDataURL('image/png');
+    a.download = `classonar_${project.code}_${b.dataset.png === 'qr-s' ? 'hallgato' : 'oktato'}.png`; a.click();
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+}));
+
+async function init() {
+  if (!id) { location.replace('/master#alprojektek'); return; }
+  const r = await call('cs_project_get', { p_id: id });
+  if (!r.ok) { $('#loading').textContent = r.message || 'Nem tölthető be.'; return; }
+  fill(r.project); quizzes = r.quizzes; renderQuizzes();
+  $('#loading').hidden = true; $('#editor').hidden = false;
+  connect();
+}
+if (session?.token) init();

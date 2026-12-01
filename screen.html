@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>CLASSonar – Vászon</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #14112B; }
+    body.light { background: var(--bg); }
+    /* rögzített 420×280-as színpad, a rendelkezésre álló helyre méretezve */
+    #stage { position: fixed; left: 50%; top: 50%; width: 420px; height: 280px; padding: 10px; display: flex; flex-direction: column; gap: 7px; transform-origin: center; font-size: 14px; }
+    .dark { color: #fff; --surface-2: #221E42; --ink: #fff; --ink-2: #C9C5E6; --ink-3: #A29DC4; --neg: #8F7BFF; --pos: #FF6B8A; --warn-bg: #4A3A06; --alert-bg: #541B2A; --ok-bg: #123D3A; --ok-ink: #7FF2E2; --alert: #FF5A5A; --teal: #2EE6D0; }
+    .dark .banner.l2 { color: #1A0505; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .top .brand { font-size: 15px; gap: 5px; }
+    .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    #v-signals .axes { gap: 5px; flex: 1; justify-content: center; }
+    #v-signals .axis { padding: 5px 9px; font-size: 15px; }
+    #v-signals .banner { font-size: 19px; padding: 6px; }
+    #v-qr { flex-direction: row; align-items: center; gap: 14px; }
+    #v-qr .qr { width: 210px; flex: none; }
+    #v-qr .code { font-size: 30px; display: block; }
+    #v-question { justify-content: center; align-items: center; text-align: center; background: var(--surface-2); border-radius: 14px; padding: 14px; border: 3px solid var(--neg); }
+    #q-body { font-family: var(--font-head); font-weight: 700; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+    #q-body.long { font-size: 17px; }
+    #v-quiz h2 { font-size: 16px; overflow-wrap: anywhere; max-height: 3.5em; overflow: hidden; }
+    #v-quiz .opts { gap: 4px; font-size: 13px; flex: 1; min-height: 0; justify-content: center; }
+    #v-quiz .opt { padding: 3px 8px; min-height: 0; }
+    #v-quiz .opt > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .podium { display: flex; gap: 6px; }
+    .podium div { flex: 1; text-align: center; background: var(--surface-2); border-radius: 9px; padding: 3px; font-size: 12px; }
+    .podium b { display: block; font-family: var(--font-head); font-size: 14px; }
+  </style>
+</head>
+<body class="dark">
+  <main id="stage">
+    <div class="top">
+      <span class="brand" data-brand></span>
+      <span><span class="chip" id="count">0 fő</span> <span id="top-code" class="code"></span></span>
+    </div>
+    <section class="view" id="v-msg" style="justify-content:center;text-align:center"><p id="msg">Betöltés…</p></section>
+    <section class="view" id="v-qr" hidden>
+      <div class="qr" id="qr" role="img" aria-label="Csatlakozási QR-kód"></div>
+      <div><h2 id="qr-title">Csatlakozz!</h2><p class="small" id="qr-url"></p><span class="code" id="qr-code"></span><p class="muted small">Nem kell név, sem PIN.</p></div>
+    </section>
+    <section class="view" id="v-signals" hidden><div class="axes" id="axes"></div><div class="banner" id="banner" role="status"></div></section>
+    <section class="view" id="v-question" hidden aria-live="polite"><span class="chip" id="q-who"></span><p id="q-body"></p><span class="muted small" id="q-more"></span></section>
+    <section class="view" id="v-quiz" hidden>
+      <div class="row" style="justify-content:space-between;font-size:12px"><span class="chip" id="quiz-answered"></span><span class="chip num" id="quiz-time"></span></div>
+      <h2 id="quiz-body"></h2><div class="opts" id="quiz-opts"></div><div class="podium" id="podium" hidden></div>
+    </section>
+  </main>
+  <script src="/assets/qrcode.js"></script>
+  <script type="module" src="/assets/screen.js"></script>
+</body>
+</html>

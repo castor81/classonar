@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>CLASSonar – Oktatói panel</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+    #axes .axis { font-size: 1.05rem; padding: 10px 12px; }
+    .question { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+    .question.first { border: 2px solid var(--violet); }
+    .question p { overflow-wrap: anywhere; min-width: 0; }
+    .quizitem { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+    .quizitem:first-child { border-top: 0; }
+    .quizitem div { min-width: 0; overflow-wrap: anywhere; }
+    .login { max-width: 380px; margin: 6vh auto 0; }
+    .login input { font-size: 1.6rem; text-align: center; letter-spacing: .3em; width: 100%; }
+    #qr-box .qr { width: 220px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <span class="brand" data-brand></span>
+    <strong id="title"></strong>
+    <span class="spacer"></span>
+    <span class="chip off" id="status" hidden></span>
+    <a class="btn sm" id="back" href="/master" hidden>← Dashboard</a>
+    <button class="btn sm" id="logout" type="button" hidden>Kilépés</button>
+  </header>
+  <main class="page">
+    <section class="card stack login" id="gate" hidden>
+      <h1>Oktatói belépés</h1>
+      <p class="muted">Munkamenet: <span class="code" id="gate-code"></span></p>
+      <form id="pin-form" class="stack">
+        <label class="field">Oktatói PIN<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="current-password" required></label>
+        <button class="btn primary big" type="submit">Belépés</button>
+      </form>
+      <p class="error" id="gate-error" role="alert"></p>
+    </section>
+
+    <div class="grid" id="panel" hidden>
+      <div class="stack">
+        <section class="card stack">
+          <header><h2>Élő jelzések</h2><span class="muted small num" id="counts"></span></header>
+          <div class="banner" id="banner" role="status"></div>
+          <div class="axes" id="axes"></div>
+          <p class="muted small" id="thresholds"></p>
+        </section>
+        <section class="card stack">
+          <header><h2>Vetítés és csatlakozás</h2></header>
+          <label class="check"><input type="checkbox" id="show-qr"> Csatlakozási QR-kód a vásznon</label>
+          <div class="row">
+            <a class="btn" id="open-screen" target="_blank" rel="noopener">Vászon megnyitása ↗</a>
+            <button class="btn" id="copy-link" type="button">Hallgatói link másolása</button>
+            <button class="btn" id="toggle-qr" type="button" aria-expanded="false">QR itt</button>
+          </div>
+          <div id="qr-box" hidden><div class="qr" id="qr"></div></div>
+          <button class="btn danger" id="end-run" type="button">Óra lezárása</button>
+          <p class="muted small">Lezáráskor az összesítés megmarad, a hallgatói jelzések, kérdések és egyéni válaszok törlődnek.</p>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card stack">
+          <header><h2>Hallgatói kérdések</h2><span class="chip" id="q-badge">0</span></header>
+          <div class="stack" id="questions" aria-live="polite"></div>
+        </section>
+        <section class="card stack" id="active-quiz" hidden></section>
+        <section class="card">
+          <header><h2>Kvízkérdések</h2></header>
+          <div id="quizzes"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="foot" data-version></footer>
+  <script src="/assets/qrcode.js"></script>
+  <script type="module" src="/assets/teacher.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+import { $, esc, mountBrand, getState, codeFromPath, url, qrSvg, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
+
+const light = new URLSearchParams(location.search).get('theme') === 'light';
+document.body.className = light ? 'light' : 'dark';
+mountBrand(light ? 'light' : 'dark');
+
+const code = codeFromPath();
+const stage = $('#stage');
+const fit = () => {
+  const s = Math.min(window.innerWidth / 420, window.innerHeight / 280);
+  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+};
+window.addEventListener('resize', fit); fit();
+
+const view = (id) => ['msg', 'qr', 'signals', 'question', 'quiz'].forEach((v) => { $(`#v-${v}`).hidden = v !== id; });
+let state = null;
+let failures = 0;
+
+if (/^[A-Z2-9]{6}$/.test(code)) {
+  $('#top-code').textContent = code;
+  const link = url(`/s/${code}`);
+  $('#qr').innerHTML = qrSvg(link);
+  $('#qr-url').textContent = `${location.host}/s`;
+  $('#qr-code').textContent = code;
+  poll(refresh, 2000);
+  setInterval(tickQuiz, 500);
+} else $('#msg').textContent = 'Hiányzó vagy hibás munkamenet-kód.';
+
+async function refresh() {
+  const r = await getState(code);
+  if (!r.ok) {
+    // rövid hálózati hiba esetén a legutóbbi kép marad
+    if (r.error === 'nocode' || ++failures > 4) { state = null; $('#msg').textContent = r.message; view('msg'); }
+    return;
+  }
+  failures = 0; state = r; syncClock(r.now); render();
+}
+
+// Prioritás: kvíz → hallgatói kérdés → jelzések (üres teremnél vagy kérésre a QR-kód).
+function render() {
+  $('#count').textContent = `${state.connected} fő`;
+  if (state.quiz) {
+    const q = state.quiz;
+    $('#quiz-body').textContent = q.body;
+    $('#quiz-opts').innerHTML = optionBars(q);
+    $('#quiz-answered').textContent = `${q.answered} válasz`;
+    const podium = $('#podium');
+    podium.hidden = !q.revealed || !q.top?.length;
+    if (!podium.hidden) podium.innerHTML = q.top.map((t, i) => `<div>${['🥇', '🥈', '🥉'][i]} Hallgató ${esc(t.num)}<b class="num">${esc(t.score)} p</b></div>`).join('');
+    tickQuiz();
+    view('quiz');
+  } else if (state.question) {
+    $('#q-who').textContent = `Hallgató ${state.question.num} kérdezi`;
+    $('#q-body').textContent = state.question.body;
+    $('#q-body').classList.toggle('long', state.question.body.length > 100);
+    $('#q-more').textContent = state.question.more > 0 ? `+${state.question.more} további` : '';
+    view('question');
+  } else if (state.showQr || !state.connected) {
+    view('qr');
+  } else {
+    renderAxes($('#axes'), state.axes);
+    renderBanner($('#banner'), state.top);
+    view('signals');
+  }
+}
+
+function tickQuiz() {
+  const q = state?.quiz;
+  if (!q) return;
+  const left = secondsLeft(q.endsAt);
+  $('#quiz-time').textContent = q.revealed ? 'Megoldás' : q.open && left > 0 ? clock(left) : 'Lejárt az idő';
+}

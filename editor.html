@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>CLASSonar – Szerkesztő</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    .cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .fields .wide { grid-column: 1 / -1; }
+    .quiz { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface-2); }
+    .quiz textarea { width: 100%; min-height: 56px; resize: vertical; }
+    .answer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .qrs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+    .qrs .qr { width: 100%; max-width: 220px; }
+    .url { word-break: break-all; font-size: .8rem; }
+    .preview { width: 420px; height: 280px; border: 0; border-radius: 12px; display: block; }
+    .previewbox { overflow: hidden; }
+    .savebar { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 0 0; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <a class="brand" href="/master" data-brand></a>
+    <a class="btn sm" href="/master#alprojektek">← Alprojektek</a>
+    <strong id="head-title"></strong> <span class="chip code" id="head-code" hidden></span>
+    <span style="flex:1"></span>
+    <a class="btn sm" id="open-teacher" target="_blank" rel="noopener">Oktatói panel ↗</a>
+    <a class="btn sm" id="open-screen" target="_blank" rel="noopener">Vászon ↗</a>
+  </header>
+  <main class="page">
+    <p class="card" id="loading">Betöltés…</p>
+    <div class="cols" id="editor" hidden>
+      <div class="stack">
+        <form class="card stack" id="settings">
+          <header><h2>Munkamenet beállításai</h2></header>
+          <div class="fields">
+            <label class="field wide">Megnevezés<input name="title" maxlength="120" required></label>
+            <label class="field">Csoport<input name="group" maxlength="80"></label>
+            <label class="field">Új oktatói PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" placeholder="változatlan"></label>
+            <label class="field">Sárga küszöb (%)<input name="warn" type="number" min="5" max="95" required></label>
+            <label class="field">Piros küszöb (%)<input name="alert" type="number" min="10" max="100" required></label>
+            <label class="field">Legalább ennyi jelző (fő)<input name="min" type="number" min="1" max="100" required></label>
+            <label class="field">Jelzés érvényessége (mp)<input name="ttl" type="number" min="30" max="600" required></label>
+            <label class="field">Hiszterézis (százalékpont)<input name="hyst" type="number" min="0" max="30" required></label>
+          </div>
+          <p class="muted small">Az arány a csatlakozott (20 mp-en belül jelentkező) hallgatókra vonatkozik. PIN-cserekor a meglévő oktatói belépések megszűnnek.</p>
+          <p class="error" id="settings-error" role="alert"></p>
+          <div class="row end"><button class="btn primary" type="submit">Beállítások mentése</button></div>
+        </form>
+
+        <section class="card stack">
+          <header><h2>Kvízkérdések</h2><span class="muted small" id="quiz-count"></span></header>
+          <div class="stack" id="quizzes"></div>
+          <button class="btn" id="add-quiz" type="button">+ Új kérdés</button>
+          <p class="error" id="quiz-error" role="alert"></p>
+          <div class="row savebar"><span class="chip warn" id="dirty" hidden>Nem mentett módosítás</span><span></span><button class="btn primary" id="save-quizzes" type="button">Kérdések mentése</button></div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card stack">
+          <header><h2>Csatlakozás</h2></header>
+          <div class="qrs">
+            <div class="stack" style="gap:6px;align-items:center"><h3>Hallgató</h3><div class="qr" id="qr-s" role="img" aria-label="Hallgatói QR-kód"></div><a class="url" id="url-s" target="_blank" rel="noopener"></a><button class="btn sm" data-copy="url-s" type="button">Link másolása</button><button class="btn sm" data-png="qr-s" type="button">QR letöltése</button></div>
+            <div class="stack" style="gap:6px;align-items:center"><h3>Oktató (PIN-nel)</h3><div class="qr" id="qr-t" role="img" aria-label="Oktatói QR-kód"></div><a class="url" id="url-t" target="_blank" rel="noopener"></a><button class="btn sm" data-copy="url-t" type="button">Link másolása</button><button class="btn sm" data-png="qr-t" type="button">QR letöltése</button></div>
+          </div>
+        </section>
+        <section class="card stack">
+          <header><h2>PowerPoint-beágyazás</h2></header>
+          <p class="small">A dia jobb alsó sarkába, egy webnézetet megjelenítő tartalom-bővítménybe (kb. 420×280 px) ezt a címet add meg:</p>
+          <a class="url" id="url-w" target="_blank" rel="noopener"></a>
+          <div class="row"><button class="btn sm" data-copy="url-w" type="button">Cím másolása</button><span class="muted small">Világos változat: a cím végére <code>?theme=light</code></span></div>
+          <div class="previewbox" id="previewbox"><iframe class="preview" id="preview" title="A vászon élő előnézete"></iframe></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="foot" data-version></footer>
+  <script src="/assets/qrcode.js"></script>
+  <script type="module" src="/assets/editor.js"></script>
+</body>
+</html>

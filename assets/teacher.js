@@ -1,0 +1,130 @@
+import { $, esc, LETTERS, mountBrand, rpc, store, codeFromPath, url, qrSvg, toast, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
+
+mountBrand();
+const code = codeFromPath();
+const key = `cs_teacher_${code}`;
+const master = store.get('cs_master');
+let token = store.get(key)?.token ?? master?.token ?? null;
+let state = null;
+let loop = null;
+const sigs = {};
+
+// csak akkor írjuk újra a DOM-ot, ha változott (a fókusz megmarad)
+function paint(el, html) { if (sigs[el.id] !== html) { sigs[el.id] = html; el.innerHTML = html; } }
+
+function gate(message = '') {
+  loop?.stop(); loop = null;
+  $('#panel').hidden = true; $('#gate').hidden = false; $('#logout').hidden = true; $('#status').hidden = true; $('#back').hidden = true;
+  $('#gate-error').textContent = message;
+}
+
+$('#gate-code').textContent = code || '—';
+$('#pin-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#gate-error').textContent = '';
+  const r = await rpc('cs_login', { p_user: code, p_secret: $('#pin').value });
+  if (!r.ok || r.role !== 'teacher') { $('#gate-error').textContent = r.message || 'Hibás PIN.'; return; }
+  token = r.token; store.set(key, { token });
+  $('#pin').value = '';
+  open();
+});
+
+$('#logout').addEventListener('click', async () => {
+  if (store.get(key)) { await rpc('cs_logout', { p_token: token }); store.del(key); }
+  token = null; gate();
+});
+
+function open() {
+  $('#gate').hidden = true;
+  $('#open-screen').href = `/screen/${code}`;
+  loop?.stop();
+  loop = poll(refresh, 2000);
+}
+
+async function refresh() {
+  const r = await rpc('cs_teacher_state', { p_token: token, p_code: code });
+  if (!r.ok) {
+    if (r.error === 'auth') {
+      const had = store.get(key); store.del(key);
+      if (had && master?.token && token !== master.token) { token = master.token; return; }
+      return gate(had ? 'A belépés lejárt, add meg újra a PIN-t.' : '');
+    }
+    if (r.error === 'nocode') return gate(r.message);
+    $('#status').hidden = false; $('#status').className = 'chip warn'; $('#status').textContent = 'Nincs kapcsolat';
+    return;
+  }
+  state = r; syncClock(r.now); render();
+}
+
+function render() {
+  $('#panel').hidden = false; $('#logout').hidden = false; $('#back').hidden = !state.isMaster;
+  $('#title').textContent = state.title;
+  const st = $('#status'); st.hidden = false;
+  st.className = `chip ${state.run ? 'live' : 'off'}`;
+  st.textContent = state.run ? 'Óra folyamatban' : 'Nincs futó óra';
+  $('#counts').textContent = `${state.connected} csatlakozva · összesen ${state.joined}`;
+  renderAxes($('#axes'), state.axes);
+  renderBanner($('#banner'), state.top);
+  $('#thresholds').textContent = `Sárga ${state.warn}%, piros ${state.alert}% a csatlakozottakhoz képest; egy jelzés ${state.ttl} mp-ig él.`;
+  $('#show-qr').checked = state.showQr;
+  $('#end-run').disabled = !state.run;
+
+  $('#q-badge').textContent = state.questions.length;
+  paint($('#questions'), state.questions.length
+    ? state.questions.map((q, i) => `<div class="question${i ? '' : ' first'}"><div><span class="muted small">Hallgató ${esc(q.num)}${i ? '' : ' · most a vásznon'}</span><p>${esc(q.body)}</p></div><button type="button" class="btn sm primary" data-answer="${esc(q.id)}">Megválaszolva</button></div>`).join('')
+    : '<p class="muted">Nincs várakozó kérdés.</p>');
+
+  const q = state.quiz;
+  const box = $('#active-quiz');
+  box.hidden = !q;
+  if (q) {
+    const open_ = q.open && secondsLeft(q.endsAt) > 0;
+    paint(box, `<header><h2>Futó kvíz</h2><span><span class="chip">${esc(q.answered)} / ${esc(state.connected)} válasz</span> <span class="chip num" id="quiz-time"></span></span></header><p><strong>${esc(q.body)}</strong></p><div class="opts">${optionBars({ ...q, revealed: true, correct: q.correct })}</div><div class="row">${q.correct !== null && !q.revealed ? '<button type="button" class="btn primary" data-act="reveal">Megoldás mutatása</button>' : ''}<button type="button" class="btn${q.revealed || !open_ ? ' primary' : ''}" data-act="next">Tovább</button></div>${q.correct !== null && !q.revealed ? '<p class="muted small">A helyes válasz (✓) itt látszik, a vásznon csak a megoldás mutatása után.</p>' : ''}${q.revealed && q.top?.length ? `<p>${q.top.map((t, i) => `${i + 1}. Hallgató ${esc(t.num)} – <strong>${esc(t.score)}</strong> p`).join(' · ')}</p>` : ''}`);
+    tick();
+  } else sigs['active-quiz'] = '';
+
+  paint($('#quizzes'), state.quizzes.length
+    ? state.quizzes.map((z, i) => `<div class="quizitem"><div><strong>${i + 1}. ${esc(z.body)}</strong><br><span class="muted small">${z.options.length} válasz · ${z.duration / 60} perc${z.correct === null ? ' · nincs helyes válasz' : ` · helyes: ${LETTERS[z.correct]}`}${z.used ? ' · már elindítva ezen az órán' : ''}</span></div><button type="button" class="btn sm" data-start="${esc(z.id)}"${state.quiz?.quizId === z.id ? ' disabled' : ''}>Indítás</button></div>`).join('')
+    : '<p class="muted">Ehhez a munkamenethez még nincs kvízkérdés. A szerkesztőben vehető fel.</p>');
+}
+
+function tick() {
+  const q = state?.quiz; const el = $('#quiz-time');
+  if (!q || !el) return;
+  const left = secondsLeft(q.endsAt);
+  el.textContent = q.revealed ? 'Megoldás látható' : q.open && left > 0 ? clock(left) : 'Lejárt';
+}
+setInterval(tick, 500);
+
+async function act(action, arg = {}) {
+  const r = await rpc('cs_teacher_action', { p_token: token, p_code: code, p_action: action, p_arg: arg });
+  if (!r.ok) toast(r.message || 'Nem sikerült.', true);
+  await loop?.now();
+  return r.ok;
+}
+
+$('#panel').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.answer) { b.disabled = true; act('answer_question', { id: Number(b.dataset.answer) }); }
+  else if (b.dataset.start) { b.disabled = true; sigs.quizzes = ''; act('start_quiz', { quiz: b.dataset.start }); }
+  else if (b.dataset.act) { b.disabled = true; act(b.dataset.act); }
+});
+$('#show-qr').addEventListener('change', (e) => act('show_qr', { on: e.target.checked }));
+$('#end-run').addEventListener('click', async () => {
+  if (!window.confirm('Lezárod az órát? A hallgatói jelzések, kérdések és egyéni válaszok törlődnek, az összesítés megmarad.')) return;
+  if (await act('end_run')) toast('Az óra lezárva.');
+});
+$('#copy-link').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(url(`/s/${code}`)); toast('Link a vágólapon.'); }
+  catch { toast(url(`/s/${code}`)); }
+});
+$('#toggle-qr').addEventListener('click', (e) => {
+  const box = $('#qr-box'); box.hidden = !box.hidden;
+  e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+  if (!box.hidden) $('#qr').innerHTML = qrSvg(url(`/s/${code}`));
+});
+
+if (!/^[A-Z2-9]{6}$/.test(code)) gate('Hiányzó vagy hibás munkamenet-kód.');
+else if (token) open();
+else gate();

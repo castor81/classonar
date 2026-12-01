@@ -11,6 +11,8 @@ let state = null;       // nyilvános állapot
 let signals = [{}, {}, {}]; // {value, until}
 let cooldownUntil = 0;
 let quizSig = '';
+let sent = null;        // itt elküldött kvízválasz (a következő ping még késhet)
+let missed = null;      // kvíz, amelyre a szerver már nem fogad választ
 let loops = [];
 
 const show = (id) => ['join', 'closed', 'main'].forEach((s) => { $(`#${s}`).hidden = s !== id; });
@@ -25,7 +27,8 @@ $('#rejoin').addEventListener('click', () => join());
 
 function closed() {
   loops.forEach((l) => l.stop()); loops = [];
-  signals = [{}, {}, {}]; me = null; quizSig = '';
+  signals = [{}, {}, {}]; me = null; quizSig = ''; sent = null; missed = null;
+  answerMode(false);
   $('#who').hidden = true;
   show('closed');
 }
@@ -103,28 +106,38 @@ async function onSignal(e) {
   navigator.vibrate?.(15);
 }
 
+// válaszadó mód: a többi vezérlő eltűnik, amíg a hallgató nem választ, vagy le nem jár az idő
+function answerMode(on) {
+  if (document.body.classList.contains('answering') === on) return;
+  if (on) document.activeElement?.blur(); // a nyitott billentyűzet ne takarja a válaszokat
+  document.body.classList.toggle('answering', on);
+  window.scrollTo(0, 0);
+  if (on) navigator.vibrate?.([40, 60, 40]);
+}
+
 function renderQuiz() {
   const box = $('#quiz'); const q = state?.quiz;
-  if (!q) { box.hidden = true; quizSig = ''; return; }
-  const mine = me?.answer?.launch === q.id ? me.answer : null;
-  const open = q.open && secondsLeft(q.endsAt) > 0;
+  if (!q || $('#main').hidden) { box.hidden = true; quizSig = ''; answerMode(false); return; }
+  const mine = me?.answer?.launch === q.id ? me.answer : sent?.launch === q.id ? sent : null;
+  const open = q.open && secondsLeft(q.endsAt) > 0 && missed !== q.id;
   const sig = JSON.stringify([q.id, open, q.revealed, mine?.choice, mine?.score, me?.total]);
   if (sig !== quizSig) {
-    const first = !quizSig.startsWith(`["${q.id}"`);
     quizSig = sig;
     let body = '';
     if (mine) {
       body = `<p><strong>A válaszod: ${LETTERS[mine.choice]}.</strong> ${esc(q.options[mine.choice])}</p>`;
     } else if (open) {
-      body = `<div class="stack answers">${q.options.map((o, i) => `<button type="button" class="btn big" data-c="${i}"><strong>${LETTERS[i]}.</strong> ${esc(o)}</button>`).join('')}</div>`;
+      // rövid késleltetés, hogy egy éppen folyamatban lévő koppintás ne számítson válasznak
+      body = `<div class="answers">${q.options.map((o, i) => `<button type="button" class="ans a${i}" data-c="${i}" disabled><b>${LETTERS[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+      setTimeout(() => $$('#quiz button[data-c]').forEach((b) => { b.disabled = false; }), 400);
     } else if (!q.revealed) body = '<p class="muted">Lejárt az idő.</p>';
     if (q.revealed) {
       body += `<p class="banner${mine && mine.choice === q.correct ? '' : ' l1'}">${mine && mine.choice === q.correct ? `Helyes! +${mine.score ?? '…'} pont` : `Helyes válasz: ${LETTERS[q.correct]}.`}</p><p class="muted">Összpontszámod: <strong class="num">${me?.total ?? 0}</strong></p>`;
     } else if (mine) body += '<p class="muted">Válasz elküldve – várjuk az eredményt.</p>';
     box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="chip">Kvíz</span><span class="chip num" data-time></span></div><h2>${esc(q.body)}</h2>${body}`;
     box.hidden = false;
-    if (first) { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); navigator.vibrate?.([40, 60, 40]); }
   }
+  answerMode(open && !mine && me !== null); // újratöltéskor előbb megvárjuk, hogy válaszolt-e már
   box.querySelector('[data-time]').textContent = open ? clock(secondsLeft(q.endsAt)) : 'Lezárva';
 }
 
@@ -135,9 +148,16 @@ $('#quiz').addEventListener('click', async (e) => {
   $$('#quiz button[data-c]').forEach((x) => { x.disabled = true; });
   const r = await rpc('cs_quiz_answer', { p_code: code, p_device: device, p_run: run, p_launch: launch, p_choice: choice });
   if (r.error === 'closed') return closed();
-  if (!r.ok) { toast(r.message, true); quizSig = ''; renderQuiz(); return; }
-  me = { ...(me ?? { total: 0 }), answer: { launch, choice } };
+  if (!r.ok) {
+    toast(r.message, true);
+    // lezárt vagy már megválaszolt kvíz: vissza a normál nézetbe; hálózati hibánál újra lehet próbálni
+    if (r.error === 'late' || r.error === 'dup') { missed = launch; loops[0]?.now(); }
+    quizSig = ''; renderQuiz(); return;
+  }
+  sent = { launch, choice };
+  navigator.vibrate?.(15);
   renderQuiz();
+  toast('Válasz elküldve.');
 });
 
 $('#q').addEventListener('input', () => { $('#q-count').textContent = `${$('#q').value.length} / 200`; });

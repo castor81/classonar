@@ -24,7 +24,18 @@
     .ttl { height: 4px; border-radius: 4px; background: var(--track); overflow: hidden; }
     .ttl i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
     textarea { width: 100%; min-height: 84px; resize: vertical; }
-    .answers button { width: 100%; justify-content: flex-start; text-align: left; min-height: 54px; }
+    /* válaszadó mód: futó kvíznél csak a kérdés, az idő és a válaszgombok látszanak */
+    body.answering .appbar, body.answering .foot, body.answering #main > :not(#quiz):not(#offline) { display: none !important; }
+    body.answering .page { padding-top: 12px; padding-bottom: 12px; }
+    body.answering #quiz { min-height: calc(100vh - 24px); min-height: calc(100dvh - 24px); border: 0; }
+    .answers { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 10px; }
+    .ans { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 16px; border: 2px solid rgba(255, 255, 255, .28); border-radius: 18px; color: #fff; font: 700 1.08rem var(--font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); touch-action: manipulation; }
+    .ans b { flex: none; min-width: 1.3em; font-size: 1.9rem; text-align: center; }
+    .ans span { min-width: 0; }
+    .ans:active:not(:disabled) { transform: scale(.98); }
+    .ans:disabled { opacity: .55; cursor: default; }
+    @media (min-width: 600px) { .answers { grid-template-columns: 1fr 1fr; } } /* fektetett telefon, tablet, laptop */
+    .ans.a0 { background: #3566b8; } .ans.a1 { background: #96660a; } .ans.a2 { background: #566f27; } .ans.a3 { background: #a43b26; } .ans.a4 { background: #655591; }
     .quizcard { border: 2px solid var(--accent); }
     .join input { text-transform: uppercase; font-weight: 700; font-size: 1.7rem; letter-spacing: .2em; text-align: center; width: 100%; }
   </style>

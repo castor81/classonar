@@ -1,7 +1,7 @@
 # CLASSonar
 
 Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, módszertan), hallgatói kérdésekkel és kvízzel.
-**Verzió: v0.6 (2026-12-01)**
+**Verzió: v0.7 (2026-12-01)**
 
 ## Nézetek
 
@@ -40,6 +40,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 - Küszöb: alapból sárga 30%, piros 50% a csatlakozott (20 mp-en belül jelentkező) hallgatókhoz képest; 3-nál kevesebb csatlakozott hallgatónál nincs jelzés („kevés jelző”); 10 százalékpont hiszterézis; egy jelzés 120 mp-ig él.
 - Kérdésmoderálás (alapból bekapcsolva): a vásznon csak az oktató által kivetített kérdés látszik.
 - Vászon-prioritás: kvíz → hallgatói kérdés → jelzések; üres teremnél vagy oktatói kérésre QR-kód.
+- Futó kvíznél a hallgatói felület válaszadó módra vált (csak kérdés, idő és színes válaszgombok); választás vagy az idő lejárta után visszaáll.
 - Kvíz: 2–5 válasz, 1–3 perc; helyes válasz: 1000 × (1 − 0,5 × eltelt idő / időablak) pont.
 - Óra: az első csatlakozással vagy kvízindítással kezdődik; az oktató zárja le, vagy 3 óra tétlenség után a következő hozzáféréskor zárul.
 
@@ -73,6 +74,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Változásnapló
 
+- **v0.7 (2026-12-01):** válaszadó mód a hallgatói felületen futó kvízkérdésnél.
 - **v0.6 (2026-12-01):** kikapcsoló gomb a widgeten; PowerPointból indítható hivatkozás és indítóoldal.
 - **v0.5 (2026-12-01):** lebegő widget a vetítés felett, bővítmény nélkül.
 - **v0.4 (2026-12-01):** kvízkérdések importja Excel-fájlból, letölthető mintával; pontosított PowerPoint-telepítési útmutató és másolható iframe beágyazó kód a szerkesztőben.

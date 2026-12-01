@@ -166,7 +166,8 @@ end $$;
 
 -- ───────────────────────── belső segédfüggvények ─────────────────────────
 create function cs_private.err(p_code text, p_message text) returns jsonb
-language sql immutable as $$ select jsonb_build_object('ok', false, 'error', p_code, 'message', p_message) $$;
+language sql immutable set search_path = ''
+as $$ select jsonb_build_object('ok', false, 'error', p_code, 'message', p_message) $$;
 
 create function cs_private.hash(p text) returns text
 language sql immutable set search_path = public, extensions

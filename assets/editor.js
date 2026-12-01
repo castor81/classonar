@@ -1,5 +1,6 @@
 import { $, $$, LETTERS, esc, mountBrand, rpc, store, url, qrSvg, toast } from './common.js';
 import { SAMPLE_QUIZZES } from './samples.js';
+import { readXlsx, parseQuizRows, ImportError } from './quizimport.js';
 
 mountBrand();
 const session = store.get('cs_master');
@@ -35,6 +36,7 @@ function connect() {
   $('#qr-s').innerHTML = qrSvg(links.s); $('#qr-t').innerHTML = qrSvg(links.t);
   $('#open-teacher').href = `/t/${c}`; $('#open-screen').href = `/screen/${c}`;
   $('#ppt-code').textContent = c;
+  $('#embed-code').value = `<iframe src="${links.w}" width="420" height="280" style="border:0" title="CLASSonar vászon"></iframe>`;
   if (!project.archived) $('#preview').src = `/screen/${c}`;
   else $('#previewbox').innerHTML = '<p class="chip off">Archivált alprojekt – a kód nem aktív.</p>';
   fitPreview();
@@ -104,19 +106,51 @@ $('#add-samples').addEventListener('click', () => {
   quizzes.push(...add.map((q) => ({ ...q, id: null, options: [...q.options] })));
   setDirty(true); renderQuizzes(); toast(`${add.length} mintakérdés hozzáadva – még menteni kell.`);
 });
+function importReport(summary, errors = []) {
+  const box = $('#import-result');
+  box.innerHTML = `<strong>${esc(summary)}</strong>${errors.length ? `<ul>${errors.map((x) => `<li>${x.row}. sor: ${esc(x.message)}</li>`).join('')}</ul>` : ''}`;
+  box.hidden = false;
+}
+$('#import-xlsx').addEventListener('click', () => $('#file-xlsx').click());
+$('#file-xlsx').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = ''; // ugyanaz a fájl javítás után újra kiválasztható
+  if (!file) return;
+  const button = $('#import-xlsx'); button.disabled = true; $('#quiz-error').textContent = '';
+  try {
+    const rows = await readXlsx(await file.arrayBuffer());
+    // a még üres, kézzel felvett kérdés ne foglaljon helyet és ne akadályozza a mentést
+    const kept = quizzes.filter((q) => q.body.trim() || q.options.some((o) => o.trim()));
+    const { quizzes: added, errors, duplicates } = parseQuizRows(rows, kept);
+    if (added.length) { quizzes = [...kept, ...added]; setDirty(true); renderQuizzes(); }
+    const parts = [added.length ? `${added.length} kérdés beolvasva – még menteni kell.` : 'Nem került új kérdés a listába.'];
+    if (duplicates) parts.push(`${duplicates} már szereplő kérdés kihagyva.`);
+    if (errors.length) parts.push(`${errors.length} hibás sor kihagyva:`);
+    if (!added.length && !errors.length && !duplicates) parts.push('A munkalapon nincs kitöltött kérdéssor.');
+    importReport(parts.join(' '), errors);
+  } catch (err) {
+    if (!(err instanceof ImportError)) console.warn(err);
+    importReport(err instanceof ImportError ? err.message : 'A fájl sérült vagy nem Excel (.xlsx) fájl.');
+  } finally { button.disabled = false; }
+});
+
 $('#save-quizzes').addEventListener('click', async (e) => {
   $('#quiz-error').textContent = '';
   e.target.disabled = true;
   const r = await call('cs_quizzes_save', { p_id: project.id, p_quizzes: quizzes });
   e.target.disabled = false;
   if (!r.ok) { $('#quiz-error').textContent = r.message || 'A mentés nem sikerült.'; return; }
-  quizzes = r.quizzes; setDirty(false); renderQuizzes(); toast('Kérdések mentve.');
+  quizzes = r.quizzes; setDirty(false); renderQuizzes(); $('#import-result').hidden = true; toast('Kérdések mentve.');
 });
 
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   const text = $(`#${b.dataset.copy}`).textContent;
   try { await navigator.clipboard.writeText(text); toast('A vágólapra másolva.'); } catch { toast(text); }
 }));
+$('#copy-embed').addEventListener('click', async () => {
+  const area = $('#embed-code');
+  try { await navigator.clipboard.writeText(area.value); toast('A vágólapra másolva.'); } catch { area.select(); toast('Jelöld ki és másold: Ctrl+C.'); }
+});
 $$('[data-png]').forEach((b) => b.addEventListener('click', () => {
   const svg = $(`#${b.dataset.png} svg`);
   const copy = svg.cloneNode(true); copy.setAttribute('width', '1024'); copy.setAttribute('height', '1024');

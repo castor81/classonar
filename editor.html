@@ -22,6 +22,10 @@
     .previewbox { overflow: hidden; }
     .savebar { position: sticky; bottom: 8px; z-index: 2; background: rgba(40, 38, 28, .92); border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 9px 12px; justify-content: space-between; }
     .moderate { align-items: flex-start; }
+    .embed { width: 100%; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: .76rem; word-break: break-all; }
+    .import { gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+    #import-result { border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 10px 12px; background: var(--inset); font-size: .86rem; }
+    #import-result ul { margin: 6px 0 0; padding-left: 1.15rem; max-height: 180px; overflow: auto; }
     .ppt ol { margin: 0; padding-left: 1.15rem; font-size: .84rem; display: flex; flex-direction: column; gap: 5px; }
   </style>
 </head>
@@ -60,6 +64,11 @@
           <header><h2>Kvízkérdések</h2><span class="muted small" id="quiz-count"></span></header>
           <div class="stack" id="quizzes"></div>
           <div class="row"><button class="btn" id="add-quiz" type="button">+ Új kérdés</button><button class="btn" id="add-samples" type="button">Mintakérdések hozzáadása</button></div>
+          <div class="import stack">
+            <div class="row"><button class="btn" id="import-xlsx" type="button">Excel-import (.xlsx)</button><a class="btn" id="template-xlsx" href="/assets/classonar_kviz_minta_v0.4_2026-12-01.xlsx" download>Minta letöltése (.xlsx)</a><input id="file-xlsx" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+            <p class="muted small">Soronként egy kérdés a minta szerint. A beolvasott kérdések a lista végére kerülnek, és csak mentés után élnek.</p>
+            <div id="import-result" role="status" hidden></div>
+          </div>
           <p class="error" id="quiz-error" role="alert"></p>
           <div class="row savebar"><span class="chip warn" id="dirty" hidden>Nem mentett módosítás</span><span></span><button class="btn primary" id="save-quizzes" type="button">Kérdések mentése</button></div>
         </section>
@@ -74,15 +83,23 @@
           </div>
         </section>
         <section class="card stack ppt">
-          <header><h2>PowerPoint-beágyazás</h2></header>
+          <header><h2>PowerPoint és beágyazás</h2></header>
           <ol>
             <li>Töltsd le a CLASSonar tartalom-bővítmény leírófájlját: <a href="/manifest.xml" download="classonar-manifest.xml">classonar-manifest.xml</a></li>
-            <li>PowerPoint weben vagy Windowson töltsd fel saját bővítményként (szervezeti szinten az M365-rendszergazda telepítheti).</li>
+            <li>Telepítsd a leírófájlt:
+              <br><strong>Webes PowerPoint:</strong> Kezdőlap → Bővítmények → További beállítások → saját bővítmény feltöltése.
+              <br><strong>Windows:</strong> megosztott mappába téve, amelyet az Adatvédelmi központ „megbízható bővítménykatalógusai” közé veszel fel.
+              <br><strong>Szervezet:</strong> az M365-rendszergazda a felügyeleti központból telepíti.
+              <br>A Beállítások → Bővítmények (COM-bővítmények) ablak erre nem alkalmas.</li>
             <li>Szúrd be a diára, húzd a jobb alsó sarokba (kb. 420×280 px), és add meg benne a kódot: <strong class="code" id="ppt-code"></strong></li>
           </ol>
           <p class="small">Tartalék megoldás: ugyanez a vászon külön böngészőablakban is megnyitható:</p>
           <a class="url" id="url-w" target="_blank" rel="noopener"></a>
           <div class="row"><button class="btn sm" data-copy="url-w" type="button">Cím másolása</button><span class="muted small">Világos változat: a cím végére <code>?theme=light</code></span></div>
+          <h3>Beágyazó kód (iframe)</h3>
+          <p class="small">Weboldalba vagy olyan keretrendszerbe, amely engedi az iframe beillesztését. A PowerPoint beépítve nem fogad iframe kódot, oda a fenti bővítmény való.</p>
+          <textarea class="embed" id="embed-code" readonly rows="3" spellcheck="false" aria-label="Beágyazó kód"></textarea>
+          <div class="row"><button class="btn sm" id="copy-embed" type="button">Beágyazó kód másolása</button></div>
           <div class="previewbox" id="previewbox"><iframe class="preview" id="preview" title="A vászon élő előnézete"></iframe></div>
         </section>
       </div>

@@ -1,7 +1,11 @@
 import { $, esc, LETTERS, mountBrand, rpc, store, codeFromPath, url, qrSvg, toast, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
+import { bindFloatButton, canFloat } from './float.js';
 
 mountBrand();
 const code = codeFromPath();
+// a lebegő ablak csak asztali böngészőben érhető el; telefonon a gomb rejtve marad
+$('#float').hidden = !canFloat;
+bindFloatButton($('#float'), () => code, $('#float-note'));
 const key = `cs_teacher_${code}`;
 const master = store.get('cs_master');
 let token = store.get(key)?.token ?? master?.token ?? null;

@@ -1,8 +1,10 @@
 import { $, $$, LETTERS, esc, mountBrand, rpc, store, url, qrSvg, toast } from './common.js';
 import { SAMPLE_QUIZZES } from './samples.js';
 import { readXlsx, parseQuizRows, ImportError } from './quizimport.js';
+import { bindFloatButton } from './float.js';
 
 mountBrand();
+bindFloatButton($('#float'), () => project.code, $('#float-note'));
 const session = store.get('cs_master');
 if (!session?.token) location.replace('/');
 const id = location.pathname.match(/\/master\/p\/([0-9a-f-]{36})/i)?.[1] ?? new URLSearchParams(location.search).get('id');
@@ -31,13 +33,14 @@ function fill(p) {
 
 function connect() {
   const c = project.code;
-  const links = { s: url(`/s/${c}`), t: url(`/t/${c}`), w: url(`/screen/${c}`) };
+  const links = { s: url(`/s/${c}`), t: url(`/t/${c}`), w: url(`/screen/${c}`), l: url(`/w/${c}`) };
   Object.entries(links).forEach(([k, v]) => { const a = $(`#url-${k}`); a.href = v; a.textContent = v; });
   $('#qr-s').innerHTML = qrSvg(links.s); $('#qr-t').innerHTML = qrSvg(links.t);
   $('#open-teacher').href = `/t/${c}`; $('#open-screen').href = `/screen/${c}`;
   $('#ppt-code').textContent = c;
+  $('#float').disabled = !!project.archived;
   $('#embed-code').value = `<iframe src="${links.w}" width="420" height="280" style="border:0" title="CLASSonar vászon"></iframe>`;
-  if (!project.archived) $('#preview').src = `/screen/${c}`;
+  if (!project.archived) $('#preview').src = `/screen/${c}?preview=1`;
   else $('#previewbox').innerHTML = '<p class="chip off">Archivált alprojekt – a kód nem aktív.</p>';
   fitPreview();
 }

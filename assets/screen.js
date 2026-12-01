@@ -15,6 +15,21 @@ const fit = () => {
 };
 window.addEventListener('resize', fit); fit();
 
+// kikapcsoló gomb a jobb felső sarokban; bemutató módban és a szerkesztő előnézetében nincs
+if (!demo && !params.has('preview')) {
+  const off = $('#off');
+  const on = $('#on');
+  const hide = (v) => { stage.hidden = v; on.hidden = !v; document.documentElement.classList.toggle('is-off', v); (v ? on : off).focus(); };
+  off.hidden = false;
+  off.addEventListener('click', () => {
+    const framed = window.parent !== window;
+    if (framed && params.has('float')) { window.parent.close(); return; } // lebegő ablak
+    if (!framed) { window.close(); setTimeout(() => hide(true), 250); return; } // külön lap vagy ablak; ha nem zárható, elrejti
+    hide(true); // diára vagy weboldalba ágyazva
+  });
+  on.addEventListener('click', () => hide(false));
+}
+
 const view = (id) => ['msg', 'qr', 'signals', 'question', 'quiz'].forEach((v) => { $(`#v-${v}`).hidden = v !== id; });
 let state = null;
 let failures = 0;

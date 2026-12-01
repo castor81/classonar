@@ -57,10 +57,12 @@
           <header><h2>Vetítés és csatlakozás</h2></header>
           <label class="check"><input type="checkbox" id="show-qr"> Csatlakozási QR-kód a vásznon</label>
           <div class="row">
+            <button class="btn primary" id="float" type="button" hidden>Lebegő widget megnyitása</button>
             <a class="btn" id="open-screen" target="_blank" rel="noopener">Vászon megnyitása ↗</a>
             <button class="btn" id="copy-link" type="button">Hallgatói link másolása</button>
             <button class="btn" id="toggle-qr" type="button" aria-expanded="false">QR itt</button>
           </div>
+          <p class="small" id="float-note" role="status" hidden></p>
           <div id="qr-box" hidden><div class="qr" id="qr"></div></div>
           <button class="btn danger" id="end-run" type="button">Óra lezárása</button>
           <p class="muted small">Lezáráskor az összesítés megmarad, a hallgatói jelzések, kérdések és egyéni válaszok törlődnek.</p>

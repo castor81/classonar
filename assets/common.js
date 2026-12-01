@@ -1,5 +1,5 @@
 // CLASSonar – közös modul
-export const VERSION = 'v0.4 · 2026-12-01';
+export const VERSION = 'v0.6 · 2026-12-01';
 
 export const AXES = [
   { name: 'Tempó', neg: 'Túl lassú', pos: 'Túl gyors', negAct: 'Gyorsíts!', posAct: 'Lassíts!' },
@@ -54,7 +54,7 @@ export function deviceId() {
 }
 
 export const codeFromPath = () => {
-  const m = location.pathname.match(/\/(?:s|t|screen)\/([A-Za-z0-9]{6})\/?$/);
+  const m = location.pathname.match(/\/(?:s|t|w|screen)\/([A-Za-z0-9]{6})\/?$/);
   return (m ? m[1] : new URLSearchParams(location.search).get('code') || '').toUpperCase();
 };
 export const url = (path) => `${location.origin}${path}`;

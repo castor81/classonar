@@ -1,7 +1,7 @@
 # CLASSonar
 
 Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, módszertan), hallgatói kérdésekkel és kvízzel.
-**Verzió: v0.4 (2026-12-01)**
+**Verzió: v0.6 (2026-12-01)**
 
 ## Nézetek
 
@@ -12,6 +12,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 | `/master/p/<azonosító>` | master | alprojekt-szerkesztő: beállítások, kvízkérdések (Excel-import is), QR-kódok, vászon-előnézet, iframe beágyazó kód |
 | `/t/<KÓD>` | oktató | élő jelzések, kérdések, kvízvezérlés, óra lezárása |
 | `/s/<KÓD>` | hallgató | mobilnézet, név és PIN nélkül |
+| `/w/<KÓD>` | vetítés | indítóoldal a lebegő widgethez (PowerPoint-hivatkozás) |
 | `/screen/<KÓD>` | vetítés | 420×280-as widget (`?theme=light` világos változat); beágyazható |
 | `/demo` | bárki | bemutató virtuális hallgatókkal; a böngészőben fut, adatbázist nem érint |
 | `/ppt` + `/manifest.xml` | PowerPoint | tartalom-bővítmény: a vászon a dián; a munkamenet-kód a bemutatófájlban tárolódik |
@@ -42,6 +43,14 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 - Kvíz: 2–5 válasz, 1–3 perc; helyes válasz: 1000 × (1 − 0,5 × eltelt idő / időablak) pont.
 - Óra: az első csatlakozással vagy kvízindítással kezdődik; az oktató zárja le, vagy 3 óra tétlenség után a következő hozzáféréskor zárul.
 
+## Vetítés a prezentáció felett
+
+- **Lebegő widget** (szerkesztő vagy oktatói nézet): mindig felül lévő kis ablak a Document Picture-in-Picture felülettel (asztali Chrome, Edge), telepítés nélkül. Az ablak addig él, amíg az őt megnyitó lap nyitva van.
+- Más böngészőben a szerkesztő sima kis ablakot nyit, amely nem marad a többi felett.
+- **Indítás PowerPointból:** a szerkesztő a `/w/<KÓD>` hivatkozást adja, ez a diára tett alakzathoz rendelhető. A megnyíló oldalon egy kattintás vagy Enter indítja a widgetet (a böngésző felhasználói művelet nélkül nem enged lebegő ablakot nyitni).
+- **Kikapcsolás:** a widget jobb felső × gombja a lebegő vagy külön ablakot bezárja, beágyazva elrejti a widgetet (visszakapcsolható).
+- A PowerPoint-bővítmény nem kötelező.
+
 ## Kvízkérdések Excel-importja
 
 - Minta: `assets/classonar_kviz_minta_v0.4_2026-12-01.xlsx` (a szerkesztőből letölthető). Oszlopok: Kérdés, A–E válasz, Helyes válasz (A–E vagy üres), Időablak (1–3 perc, üresen 1).
@@ -64,6 +73,8 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Változásnapló
 
+- **v0.6 (2026-12-01):** kikapcsoló gomb a widgeten; PowerPointból indítható hivatkozás és indítóoldal.
+- **v0.5 (2026-12-01):** lebegő widget a vetítés felett, bővítmény nélkül.
 - **v0.4 (2026-12-01):** kvízkérdések importja Excel-fájlból, letölthető mintával; pontosított PowerPoint-telepítési útmutató és másolható iframe beágyazó kód a szerkesztőben.
 - **v0.3 (2026-12-01):** üveghatású arculat az MH színpalettával és áttűnő címeres mintával; átrendezett master dashboard (oldalsáv, trendek, területdiagram, alprojekt-kártyák); javítás: a minimumlétszám a csatlakozott hallgatókra vonatkozik; kérdésmoderálás; kvíz azonnali lezárása; küszöbjelölős mérők; mintakérdések; bemutató oldal; PowerPoint tartalom-bővítmény.
 - **v0.2 (2026-12-01):** első szerveroldali változat: adatbázis, valódi telefonos csatlakozás, master dashboard analitikával, szerkesztő, B logó, gránátos belépőoldal.

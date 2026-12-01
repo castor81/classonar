@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>CLASSonar – Lebegő widget</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    .launch { width: min(440px, calc(100% - 24px)); margin: 8vh auto 0; }
+    .launch .card { text-align: center; align-items: center; gap: 12px; }
+    .launch .code { font-size: 1.5rem; }
+    .launch #float { min-width: 260px; }
+  </style>
+</head>
+<body>
+  <main class="launch">
+    <section class="card stack">
+      <span class="brand" data-brand></span>
+      <h1>Lebegő widget</h1>
+      <p>Munkamenet: <span class="code" id="code"></span></p>
+      <button class="btn primary big" id="float" type="button" disabled>Lebegő widget indítása</button>
+      <p class="small" id="float-note" role="status" hidden></p>
+      <p class="muted small">Kattints a gombra, vagy nyomj <strong>Entert</strong>.</p>
+      <p class="error" id="error" role="alert"></p>
+    </section>
+  </main>
+  <footer class="foot" data-version></footer>
+  <script type="module" src="/assets/widget.js"></script>
+</body>
+</html>

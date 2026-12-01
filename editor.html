@@ -26,6 +26,8 @@
     .import { gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
     #import-result { border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 10px 12px; background: var(--inset); font-size: .86rem; }
     #import-result ul { margin: 6px 0 0; padding-left: 1.15rem; max-height: 180px; overflow: auto; }
+    .ppt summary { cursor: pointer; font-size: .86rem; font-weight: 600; min-height: 34px; display: flex; align-items: center; gap: 6px; }
+    .ppt summary::before { content: "▸"; } .ppt details[open] summary::before { content: "▾"; }
     .ppt ol { margin: 0; padding-left: 1.15rem; font-size: .84rem; display: flex; flex-direction: column; gap: 5px; }
   </style>
 </head>
@@ -83,21 +85,40 @@
           </div>
         </section>
         <section class="card stack ppt">
-          <header><h2>PowerPoint és beágyazás</h2></header>
+          <header><h2>Vetítés a prezentáció felett</h2></header>
+          <p class="small">A lebegő widget egy mindig felül lévő kis ablak (Chrome, Edge). Nem kell hozzá bővítmény, és egyetlen kivetítővel is használható.</p>
+          <div class="row"><button class="btn primary" id="float" type="button">Lebegő widget megnyitása</button></div>
+          <p class="small" id="float-note" role="status" hidden></p>
           <ol>
-            <li>Töltsd le a CLASSonar tartalom-bővítmény leírófájlját: <a href="/manifest.xml" download="classonar-manifest.xml">classonar-manifest.xml</a></li>
-            <li>Telepítsd a leírófájlt:
-              <br><strong>Webes PowerPoint:</strong> Kezdőlap → Bővítmények → További beállítások → saját bővítmény feltöltése.
-              <br><strong>Windows:</strong> megosztott mappába téve, amelyet az Adatvédelmi központ „megbízható bővítménykatalógusai” közé veszel fel.
-              <br><strong>Szervezet:</strong> az M365-rendszergazda a felügyeleti központból telepíti.
-              <br>A Beállítások → Bővítmények (COM-bővítmények) ablak erre nem alkalmas.</li>
-            <li>Szúrd be a diára, húzd a jobb alsó sarokba (kb. 420×280 px), és add meg benne a kódot: <strong class="code" id="ppt-code"></strong></li>
+            <li>Nyisd meg a lebegő widgetet, és húzd a jobb alsó sarokba.</li>
+            <li>Indítsd el a diavetítést (F5), majd kattints egyszer a diára, hogy a léptetés a PowerPointé legyen.</li>
+            <li>Ezt a lapot ne zárd be. A jelzéseket és a kvízt telefonról, az oktatói nézetből követheted.</li>
           </ol>
-          <p class="small">Tartalék megoldás: ugyanez a vászon külön böngészőablakban is megnyitható:</p>
+          <h3>Indítás PowerPointból</h3>
+          <a class="url" id="url-l" target="_blank" rel="noopener"></a>
+          <div class="row"><button class="btn sm" data-copy="url-l" type="button">Hivatkozás másolása</button></div>
+          <ol>
+            <li>Szúrj be a diára egy alakzatot gombnak, jelöld ki, majd Beszúrás → Hivatkozás (Ctrl+K), és illeszd be a címet.</li>
+            <li>Vetítés közben kattints a gombra: az alapértelmezett böngészőben (Chrome vagy Edge legyen) megnyílik az indítóoldal.</li>
+            <li>Nyomj Entert, majd Alt+Tab-bal térj vissza a vetítéshez. A widget a jobb felső × gombbal kapcsolható ki.</li>
+          </ol>
+          <p class="small">Ugyanez a vászon külön böngészőlapon is megnyitható:</p>
           <a class="url" id="url-w" target="_blank" rel="noopener"></a>
           <div class="row"><button class="btn sm" data-copy="url-w" type="button">Cím másolása</button><span class="muted small">Világos változat: a cím végére <code>?theme=light</code></span></div>
+          <details>
+            <summary>PowerPoint-bővítmény (nem kötelező)</summary>
+            <ol>
+              <li>Töltsd le a CLASSonar tartalom-bővítmény leírófájlját: <a href="/manifest.xml" download="classonar-manifest.xml">classonar-manifest.xml</a></li>
+              <li>Telepítsd a leírófájlt:
+                <br><strong>Webes PowerPoint:</strong> Kezdőlap → Bővítmények → További beállítások → saját bővítmény feltöltése.
+                <br><strong>Windows:</strong> megosztott mappába téve, amelyet az Adatvédelmi központ „megbízható bővítménykatalógusai” közé veszel fel.
+                <br><strong>Szervezet:</strong> az M365-rendszergazda a felügyeleti központból telepíti.
+                <br>A Beállítások → Bővítmények (COM-bővítmények) ablak erre nem alkalmas.</li>
+              <li>Szúrd be a diára, húzd a jobb alsó sarokba (kb. 420×280 px), és add meg benne a kódot: <strong class="code" id="ppt-code"></strong></li>
+            </ol>
+          </details>
           <h3>Beágyazó kód (iframe)</h3>
-          <p class="small">Weboldalba vagy olyan keretrendszerbe, amely engedi az iframe beillesztését. A PowerPoint beépítve nem fogad iframe kódot, oda a fenti bővítmény való.</p>
+          <p class="small">Weboldalba vagy olyan keretrendszerbe, amely engedi az iframe beillesztését. A PowerPoint beépítve nem fogad iframe kódot; vetítéshez a lebegő widget való.</p>
           <textarea class="embed" id="embed-code" readonly rows="3" spellcheck="false" aria-label="Beágyazó kód"></textarea>
           <div class="row"><button class="btn sm" id="copy-embed" type="button">Beágyazó kód másolása</button></div>
           <div class="previewbox" id="previewbox"><iframe class="preview" id="preview" title="A vászon élő előnézete"></iframe></div>

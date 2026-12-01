@@ -24,6 +24,14 @@
     body.light .dbar u { background: rgba(38, 42, 61, .4); } body.light .dbar u.hi { background: rgba(38, 42, 61, .75); }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
     .top .brand { font-size: 17px; gap: 5px; }
+    .tr { display: flex; align-items: center; gap: 6px; }
+    #off { flex: none; width: 24px; height: 24px; padding: 0 0 2px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); background: var(--inset); color: var(--ink); font: 700 17px/1 var(--font-body); cursor: pointer; }
+    #off:hover, #off:focus-visible { border-color: var(--alert); background: var(--alert-bg); }
+    /* kikapcsolt állapot: átlátszó háttér, csak a visszakapcsoló gomb marad */
+    #on { position: fixed; top: 6px; right: 6px; z-index: 5; background: #262a3d; color: #fff9e6; }
+    #on:hover { background: #3a3f58; }
+    html.is-off, html.is-off body { background: none !important; color-scheme: normal !important; }
+    html.is-off::before, html.is-off::after, html.is-off body::before, html.is-off body::after { display: none !important; }
     .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
     .view.pane { background: var(--glass); border: 1px solid var(--line); border-top-color: var(--line-2); border-radius: 16px; padding: 10px 12px; }
     body.light .view.pane { background: rgba(255, 253, 244, .58); }
@@ -51,7 +59,7 @@
   <main id="stage">
     <div class="top">
       <span class="brand" data-brand></span>
-      <span><span class="chip" id="count">0 fő</span> <span id="top-code" class="code"></span></span>
+      <span class="tr"><span class="chip" id="count">0 fő</span> <span id="top-code" class="code"></span><button type="button" id="off" aria-label="Widget kikapcsolása" title="Widget kikapcsolása" hidden>×</button></span>
     </div>
     <section class="view pane" id="v-msg" style="justify-content:center;text-align:center"><p id="msg">Betöltés…</p></section>
     <section class="view pane" id="v-qr" hidden>
@@ -65,6 +73,7 @@
       <h2 id="quiz-body"></h2><div class="opts" id="quiz-opts"></div><div class="podium" id="podium" hidden></div>
     </section>
   </main>
+  <button class="btn sm" id="on" type="button" hidden>Widget bekapcsolása</button>
   <script src="/assets/qrcode.js"></script>
   <script type="module" src="/assets/screen.js"></script>
 </body>

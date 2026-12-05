@@ -7,8 +7,11 @@
   <meta name="robots" content="noindex">
   <title>CLASSonar – Master dashboard</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/cs.css">
   <link rel="stylesheet" href="/assets/master.css">
+  <link rel="stylesheet" href="/assets/theme.css">
+  <link rel="stylesheet" href="/assets/tour.css">
 </head>
 <body>
   <div class="shell">
@@ -18,8 +21,10 @@
         <a href="#attekintes" data-tab="attekintes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Áttekintés</span></a>
         <a href="#alprojektek" data-tab="alprojektek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span>Alprojektek</span></a>
         <a href="#orak" data-tab="orak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-5 3.5 3 4.5-6.5"/></svg><span>Órák</span></a>
+        <a href="#szerkesztok" data-tab="szerkesztok" data-master-only><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.4-3.3 3-5.3 6.2-5.3s5.8 2 6.2 5.3"/><path d="M17 8.5v5M14.5 11h5"/></svg><span>Szerkesztői jogok</span></a>
       </nav>
-      <div class="nav bottom">
+      <div class="nav bottom" id="nav-bottom">
+        <button id="tour-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9M12 16.6v.1"/></svg><span>Mentor</span></button>
         <a href="/demo" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8v6.4l5-3.2z"/></svg><span>Bemutató</span></a>
         <button id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9.5"/></svg><span>Kilépés</span></button>
       </div>
@@ -89,6 +94,16 @@
         <section class="card" id="run-detail" hidden></section>
         <section class="card"><header><h2>Órák</h2><button class="btn sm" id="csv-runs" type="button">CSV</button></header><div class="scroll" id="t-runs"></div></section>
       </section>
+      <section id="tab-szerkesztok" class="stack" hidden>
+        <div class="row">
+          <h2>Szerkesztői jogok</h2><span class="spacer"></span>
+          <select id="e-filter" aria-label="Szűrés állapotra"><option value="">Mind</option><option value="active">Aktív</option><option value="scheduled">Még nem kezdődött</option><option value="expired">Lejárt</option><option value="disabled">Letiltott</option></select>
+          <button class="btn primary" type="button" id="e-new">+ Új szerkesztő</button>
+        </div>
+        <p class="muted small">A szerkesztők az Áttekintés, Alprojektek és Órák menüt érik el, és kizárólag a saját alprojektjeiket látják. Az első belépéskor jelszót kell cserélniük.</p>
+        <div class="stack" id="editors"></div>
+      </section>
+
       <footer class="foot" data-version></footer>
     </main>
   </div>
@@ -102,6 +117,54 @@
       <label class="field">Oktatói PIN (4–6 számjegy)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" required></label>
       <p class="error" id="new-error" role="alert"></p>
       <div class="row end"><button class="btn" type="button" data-close>Mégse</button><button class="btn primary" type="submit">Létrehozás</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-dialog" aria-labelledby="ed-title">
+    <form class="stack" id="editor-form">
+      <h2 id="ed-title">Új szerkesztő</h2>
+      <label class="field">Név<input name="name" maxlength="120" required autocomplete="off"></label>
+      <label class="field">E-mail<input name="email" type="email" maxlength="200" required autocomplete="off"></label>
+      <div class="two" id="ed-creds">
+        <label class="field">Felhasználónév <small class="muted">(üresen: generált)</small><input name="username" maxlength="40" autocomplete="off" spellcheck="false" placeholder="pl. nagy.peter"></label>
+        <label class="field">Jelszó <small class="muted">(üresen: generált)</small><input name="password" maxlength="100" autocomplete="off" spellcheck="false" placeholder="min. 10 karakter, betű + szám"></label>
+      </div>
+      <div class="two">
+        <label class="field">Hozzáférés kezdete<input name="validFrom" type="date"></label>
+        <label class="field">Hozzáférés vége <small class="muted">(üresen: korlátlan)</small><input name="validUntil" type="date"></label>
+      </div>
+      <div class="row" id="ed-presets" aria-label="Gyors időtartam"><span class="muted small">Időtartam:</span>
+        <button class="btn sm" type="button" data-span="30">30 nap</button><button class="btn sm" type="button" data-span="90">90 nap</button><button class="btn sm" type="button" data-span="180">Félév</button><button class="btn sm" type="button" data-span="365">1 év</button><button class="btn sm" type="button" data-span="0">Korlátlan</button>
+      </div>
+      <div class="two">
+        <label class="field">Legfeljebb ennyi alprojekt<input name="maxProjects" type="number" min="1" max="200" value="20"></label>
+        <label class="field">Megjegyzés (belső)<input name="note" maxlength="200"></label>
+      </div>
+      <label class="check" id="ed-mail-row"><input type="checkbox" name="mail" checked> Belépési adatok kiküldése e-mailben</label>
+      <p class="error" id="ed-error" role="alert"></p>
+      <div class="row end"><button class="btn" type="button" data-close>Mégse</button><button class="btn primary" type="submit" id="ed-submit">Létrehozás</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="cred-dialog" aria-labelledby="cred-title">
+    <div class="stack">
+      <h2 id="cred-title">Belépési adatok</h2>
+      <p class="muted small">A jelszó csak most látható – később nem kérhető le, csak újat lehet generálni. Az első belépéskor a szerkesztőnek jelszót kell cserélnie.</p>
+      <dl class="creds" id="cred-box"></dl>
+      <p id="cred-mail" role="status" class="small"></p>
+      <div class="row end"><button class="btn" type="button" id="cred-copy">Másolás</button><button class="btn" type="button" id="cred-mailbtn">E-mail küldése</button><button class="btn primary" type="button" data-close>Kész</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="pw-dialog" aria-labelledby="pw-title">
+    <form class="stack" id="pw-form">
+      <h2 id="pw-title">Új jelszó megadása</h2>
+      <p class="muted small">Első belépés: a kapott jelszót cseréld sajátra, mielőtt folytatod. Legalább 10 karakter, betűvel és számjeggyel.</p>
+      <label class="field">Jelenlegi (kapott) jelszó<input name="old" type="password" autocomplete="current-password" required></label>
+      <label class="field">Új jelszó<input name="new" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label class="field">Új jelszó még egyszer<input name="new2" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p class="error" id="pw-error" role="alert"></p>
+      <div class="row end"><button class="btn" type="button" id="pw-logout">Kilépés</button><button class="btn primary" type="submit">Jelszó mentése</button></div>
     </form>
   </dialog>
 

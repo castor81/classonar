@@ -1,3 +1,4 @@
+import { applyPalette } from './palette.js';
 import { $, esc, mountBrand, getState, codeFromPath, url, qrSvg, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
 
 const light = new URLSearchParams(location.search).get('theme') === 'light';
@@ -65,7 +66,17 @@ async function refresh() {
 }
 
 // Prioritás: kvíz → hallgatói kérdés → jelzések (üres teremnél vagy kérésre a QR-kód).
+let palKey = ''; let touched = false;
+function paint(p) {
+  const k = JSON.stringify(p ?? null); if (k === palKey) return; palKey = k;
+  applyPalette(p); mountBrand(p ? (p.light ? 'light' : 'dark') : (light ? 'light' : 'dark'));
+}
+// a szerkesztő előnézete: a még nem mentett palettát is megmutatja
+if (params.has('preview')) {
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'cs-palette') { touched = true; paint(e.data.palette); } });
+}
 function render() {
+  if (!touched) paint(state.palette);
   $('#count').textContent = `${state.connected} fő`;
   if (state.quiz) {
     const q = state.quiz;

@@ -1,4 +1,6 @@
-import { $, $$, LETTERS, esc, mountBrand, rpc, store, url, qrSvg, toast } from './common.js';
+import { $, $$, LETTERS, esc, mountBrand, rpc, store, url, qrSvg, toast, theme, mountThemeSwitch } from './common.js';
+import { PRESETS, custom } from './palette.js';
+import { startTour } from './tour.js';
 import { SAMPLE_QUIZZES } from './samples.js';
 import { readXlsx, parseQuizRows, ImportError } from './quizimport.js';
 import { bindFloatButton } from './float.js';
@@ -22,7 +24,7 @@ const setDirty = (v) => { dirty = v; $('#dirty').hidden = !v; };
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
 function fill(p) {
-  project = p;
+  project = p; setPalette(p.palette ?? null, false);
   const f = $('#settings');
   ['title', 'group', 'warn', 'alert', 'min', 'ttl', 'hyst'].forEach((k) => { f.elements[k].value = p[k]; });
   f.elements.pin.value = '';
@@ -176,3 +178,57 @@ async function init() {
   connect();
 }
 if (session?.token) init();
+
+// ───────── színpaletta ─────────
+let pal = null; let palDirty = false;
+const presetId = (p) => (p ? (PRESETS.find((x) => x.id === p.id)?.id ?? 'egyedi') : 'alap');
+function renderPresets() {
+  const cur = presetId(pal);
+  $('#presets').innerHTML = PRESETS.map((x) => `<button type="button" class="preset" data-p="${x.id}" aria-pressed="${cur === x.id}"><span class="sw">${x.swatch.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(x.name)}</button>`).join('');
+}
+function previewPalette() { $('#preview')?.contentWindow?.postMessage({ type: 'cs-palette', palette: pal }, location.origin); }
+function setPalette(p, dirty = true) {
+  pal = p; palDirty = dirty; $('#pal-dirty').hidden = !dirty; renderPresets();
+  if (p) { $('#pc-bg').value = p.bg[0]; $('#pc-accent').value = p.accent; $('#pc-neg').value = p.neg; $('#pc-pos').value = p.pos; $('#pc-light').checked = !!p.light; }
+  if (dirty) previewPalette();
+}
+$('#presets').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) setPalette(PRESETS.find((x) => x.id === b.dataset.p).palette); });
+const fromPickers = () => setPalette(custom({ bg: $('#pc-bg').value, accent: $('#pc-accent').value, neg: $('#pc-neg').value, pos: $('#pc-pos').value, light: $('#pc-light').checked }));
+['#pc-bg', '#pc-accent', '#pc-neg', '#pc-pos', '#pc-light'].forEach((s) => $(s).addEventListener('input', fromPickers));
+$('#preview').addEventListener('load', () => { if (palDirty) previewPalette(); });
+$('#pal-reset').addEventListener('click', () => setPalette(null));
+$('#pal-save').addEventListener('click', async () => {
+  $('#pal-error').textContent = '';
+  const r = await call('cs_project_save', { p_id: project.id, p_data: { palette: pal } });
+  if (!r.ok) { $('#pal-error').textContent = r.message || 'A mentés nem sikerült.'; return; }
+  project = r.project; palDirty = false; $('#pal-dirty').hidden = true; toast('Paletta mentve – a vászon a következő frissítéskor átveszi.');
+});
+window.addEventListener('beforeunload', (e) => { if (palDirty) e.preventDefault(); });
+
+// ───────── téma és mentor ─────────
+const isEditor = session?.role === 'editor';
+mountThemeSwitch($('#head-tools'), { onChange: (t) => { if (isEditor) rpc('cs_prefs_save', { p_token: session.token, p_prefs: { theme: t } }); } });
+const STEPS = [
+  { title: 'A szerkesztő felület', text: 'Itt állítod be az alprojektet: küszöbértékeket, kvízkérdéseket, a vászon színeit és a vetítést. Minden szakasz külön menthető.' },
+  { sel: '#settings', title: 'Munkamenet beállításai', text: 'Név, csoport, oktatói PIN és a jelzések küszöbei (sárga/piros arány, legkisebb létszám, érvényesség). A kérdések moderálását is itt kapcsolhatod.' },
+  { sel: '#palette-card', title: 'Színpaletta', text: 'Válassz kész palettát, vagy állíts be egyedi színeket, hogy a vászon illeszkedjen a prezentációdhoz. Az előnézet azonnal mutatja, mentés után a vászon is átveszi.' },
+  { sel: '#quizzes', title: 'Kvízkérdések', text: 'Írj kérdéseket 2–5 válasszal; a rádiógombbal jelölöd a helyes választ. Az időablak 1–3 perc.', before: () => { if (!quizzes.length) $('#add-samples').scrollIntoView({ block: 'center' }); } },
+  { sel: '#import-xlsx', title: 'Excel-import', text: 'Sok kérdést egyszerre is betölthetsz egy .xlsx fájlból; a sablont a mellette lévő hivatkozással töltheted le.' },
+  { sel: '#save-quizzes', title: 'Mentés', text: 'A kvízkérdések csak a „Mentés” gombbal kerülnek el. A „Nem mentett módosítás” jelzés figyelmeztet, ha valami még nincs elmentve.' },
+  { sel: '#float', title: 'Lebegő widget', text: 'Vetítéskor ezzel nyitod meg a mindig felül maradó kis ablakot a PowerPoint fölött; nem kell hozzá bővítmény.' },
+  { sel: '#previewbox', title: 'Élő előnézet', text: 'Így fog kinézni a vászon a hallgatók előtt, a választott palettával.' },
+  { sel: '#open-teacher', title: 'Oktatói panel', text: 'Óra közben ezt nézd telefonon vagy másik képernyőn: élő jelzések, kérdések, kvízindítás és az óra lezárása.' },
+  { sel: '#theme-switch', title: 'Sötét / világos téma', text: 'A felület megjelenése átkapcsolható; a vászon színeit a paletta határozza meg, nem ez a kapcsoló.' },
+];
+function runTour(manual) {
+  startTour(STEPS, { onEnd: async () => {
+    if (isEditor) { const me = await rpc('cs_me', { p_token: session.token }); const tours = [...new Set([...(me.prefs?.tours || []), 'project'])]; rpc('cs_prefs_save', { p_token: session.token, p_prefs: { tours } }); }
+    if (manual) toast('A mentor bármikor újraindítható.');
+  } });
+}
+const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'btn sm'; tb.id = 'tour-btn'; tb.textContent = '? Mentor'; tb.addEventListener('click', () => runTour(true)); $('#head-tools').prepend(tb);
+(async () => {
+  if (!isEditor) return;
+  const me = await rpc('cs_me', { p_token: session.token });
+  if (me.ok && me.prefs?.mentor !== false && !me.prefs?.tours?.includes('project')) { await new Promise((r) => { const t = setInterval(() => { if (!$('#editor').hidden) { clearInterval(t); r(); } }, 200); }); setTimeout(() => runTour(false), 600); }
+})();

@@ -1,4 +1,5 @@
-import { $, $$, AXES, LETTERS, esc, nf, pctText, dateTime, clock, mountBrand, rpc, store, toast, optionBars } from './common.js';
+import { $, $$, AXES, LETTERS, esc, nf, pctText, dateTime, clock, mountBrand, rpc, store, toast, optionBars, theme, mountThemeSwitch } from './common.js';
+import { startTour } from './tour.js';
 import { areaChart, lineChart, dataTable, downloadCsv, hideTip } from './charts.js';
 import { sampleAnalytics, sampleRun } from './sample.js';
 
@@ -6,7 +7,10 @@ mountBrand();
 const session = store.get('cs_master');
 if (!session?.token) location.replace('/');
 
-const TABS = ['attekintes', 'alprojektek', 'orak'];
+let TABS = ['attekintes', 'alprojektek', 'orak', 'szerkesztok'];
+let role = session?.role === 'editor' ? 'editor' : 'master';
+let me = null; let editors = []; let lastCred = null;
+const isEditor = () => role === 'editor';
 let tab = 'attekintes';
 let days = 30; let projectFilter = ''; let sample = false;
 let projects = []; let data = null; let loaded = false;
@@ -23,10 +27,175 @@ async function call(fn, args = {}) {
   return r;
 }
 
-$('#hello').textContent = session?.user ? `Üdv, ${session.user}!` : 'Üdv!';
-$('#avatar').textContent = (session?.user ?? 'M').slice(0, 1);
+$('#hello').textContent = session?.name || session?.user ? `Üdv, ${session.name || session.user}!` : 'Üdv!';
+$('#avatar').textContent = (session?.name || session?.user || 'M').slice(0, 1).toUpperCase();
 $('#today').textContent = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'full' }).format(new Date());
 $('#logout').addEventListener('click', async () => { await rpc('cs_logout', { p_token: session.token }); toLogin(); });
+
+
+// ───────── szerepkör, téma, jelszócsere ─────────
+const savePrefs = (p) => (isEditor() ? rpc('cs_prefs_save', { p_token: session.token, p_prefs: p }) : null);
+mountThemeSwitch($('#nav-bottom'), { nav: true, onChange: (t) => { savePrefs({ theme: t }); document.dispatchEvent(new Event('cs-redraw')); } });
+$('#nav-bottom').prepend($('#theme-switch'));
+
+function applyRole() {
+  TABS = isEditor() ? ['attekintes', 'alprojektek', 'orak'] : ['attekintes', 'alprojektek', 'orak', 'szerkesztok'];
+  $$('[data-master-only]').forEach((el) => { el.hidden = isEditor(); });
+  $('#today').textContent = `${isEditor() ? 'Szerkesztői felület · ' : ''}${new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'full' }).format(new Date())}`;
+}
+applyRole();
+
+function needPasswordChange() {
+  return new Promise((resolve) => {
+    const dlg = $('#pw-dialog'); dlg.addEventListener('cancel', (e) => e.preventDefault());
+    $('#pw-logout').onclick = async () => { await rpc('cs_logout', { p_token: session.token }); toLogin(); };
+    $('#pw-form').onsubmit = async (e) => {
+      e.preventDefault(); const f = new FormData(e.target); const err = $('#pw-error');
+      if (f.get('new') !== f.get('new2')) { err.textContent = 'A két új jelszó nem egyezik.'; return; }
+      const r = await rpc('cs_password_change', { p_token: session.token, p_old: f.get('old'), p_new: f.get('new') });
+      if (r.error === 'auth') return toLogin();
+      if (!r.ok) { err.textContent = r.message; return; }
+      e.target.reset(); dlg.close(); toast('Jelszó módosítva.'); resolve();
+    };
+    dlg.showModal();
+  });
+}
+
+async function identify() {
+  const r = await rpc('cs_me', { p_token: session.token });
+  if (r.error === 'auth' || !r.ok) { if (r.error === 'net') return false; toLogin(); return false; }
+  me = r; role = r.role; applyRole();
+  if (isEditor()) {
+    store.set('cs_master', { ...session, role: 'editor', user: r.user, name: r.name });
+    $('#hello').textContent = `Üdv, ${r.name}!`; $('#avatar').textContent = r.name.slice(0, 1).toUpperCase();
+    if (r.prefs?.theme && store.get('cs_theme') === null) { document.documentElement.dataset.theme = r.prefs.theme; store.set('cs_theme', r.prefs.theme); $('#theme-switch').setAttribute('aria-checked', String(theme() === 'light')); }
+    if (r.mustChange) await needPasswordChange();
+  }
+  return true;
+}
+
+// ───────── mentor ─────────
+const MASTER_STEPS = () => [
+  { title: 'Üdv a CLASSonarban!', text: 'Röviden végigvezetünk a felületen. A „Következő” gombbal vagy a jobbra nyíllal lépkedhetsz, a „Kihagyás”-sal (vagy Esc) bármikor kiléphetsz. A bal oldali „Mentor” gombbal később újra elindítható.' },
+  { sel: '.side .nav', title: 'Menü', text: isEditor() ? 'Itt váltasz az Áttekintés (összesítések), az Alprojektek (a te óráid, kvízeid) és az Órák (megtartott órák elemzése) között. Csak a saját alprojektjeid adatai látszanak.' : 'Itt váltasz az Áttekintés, az Alprojektek, az Órák és a Szerkesztői jogok között.' },
+  { sel: '#kpis', title: 'Áttekintés – mutatók', text: 'A kiválasztott időszak résztvevői és jelzései, az előző azonos időszakhoz mért változással.', before: () => { location.hash = 'attekintes'; } },
+  { sel: '#filters', title: 'Szűrők', text: 'Időszak és alprojekt szerint szűrhetsz. A „Mintaadatok” kapcsoló kitalált adatokat mutat, hogy lásd, hogyan néz ki egy kitöltött elemzés.' },
+  { sel: '.side-projects .plus', title: 'Új alprojekt', text: 'A „+” gombbal hozhatsz létre új alprojektet (egy tantárgy, kurzus vagy előadás). Megadsz egy nevet és egy 4–6 számjegyű oktatói PIN-t.' },
+  { sel: '[data-tab="alprojektek"]', title: 'Alprojektek', text: 'Itt kezeled a projektjeidet: megnyitás szerkesztésre, oktatói panel, vászon, másolat, archiválás és törlés.', before: () => { location.hash = 'alprojektek'; } },
+  { sel: '#projects', title: 'Alprojekt-kártyák', text: 'A „Szerkesztő” gombbal kvízkérdéseket, küszöbértékeket és a vászon színpalettáját állíthatod. Az archivált projekt visszaállítható, a végleges törlés nem.' },
+  { sel: '[data-tab="orak"]', title: 'Órák', text: 'A megtartott órák idősora, jelzései, kérdései és kvízeredményei – CSV-ben is letölthetők.', before: () => { location.hash = 'orak'; } },
+  { sel: '#theme-switch', title: 'Sötét / világos téma', text: 'A felület megjelenése átkapcsolható; a választásodat megjegyezzük.' },
+];
+async function runTour(manual) {
+  const prevHash = location.hash;
+  startTour(MASTER_STEPS(), { onEnd: async (why) => {
+    location.hash = prevHash || 'attekintes';
+    if (isEditor() && why !== 'empty') { const tours = [...new Set([...(me?.prefs?.tours || []), 'master'])]; me.prefs = { ...me.prefs, tours }; await savePrefs({ tours }); }
+    if (manual) toast('A mentor bármikor újraindítható a „Mentor” gombbal.');
+  } });
+}
+$('#tour-btn').addEventListener('click', () => runTour(true));
+function maybeAutoTour() {
+  const done = isEditor() ? me?.prefs?.tours?.includes('master') : store.get('cs_tour_master') === true;
+  const on = isEditor() ? me?.prefs?.mentor !== false : false;
+  if (on && !done) setTimeout(() => runTour(false), 500);
+}
+
+// ───────── szerkesztői jogok (csak master) ─────────
+const STATUS = { active: ['live', 'Aktív'], scheduled: ['warn', 'Még nem kezdődött'], expired: ['alert', 'Lejárt'], disabled: ['off', 'Letiltva'] };
+const dOnly = (iso) => (iso ? new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'medium' }).format(new Date(iso)) : '–');
+const ymd = (iso) => (iso ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(new Date(iso)) : '');
+const endOfDay = (d) => (d ? new Date(`${d}T23:59:59`).toISOString() : null);
+const startOfDay = (d) => (d ? new Date(`${d}T00:00:00`).toISOString() : null);
+
+async function loadEditors() {
+  const r = await call('cs_editors_list'); if (!r.ok) return false;
+  editors = r.editors; renderEditors(); return true;
+}
+function renderEditors() {
+  const f = $('#e-filter').value; const list = editors.filter((e) => !f || e.status === f);
+  $('#editors').innerHTML = list.length ? list.map((e) => { const [cls, label] = STATUS[e.status];
+    const left = e.validUntil ? Math.ceil((new Date(e.validUntil) - Date.now()) / 864e5) : null;
+    return `<article class="card editor-card${e.status === 'disabled' || e.status === 'expired' ? ' off' : ''}" data-id="${esc(e.id)}">
+    <div><h3>${esc(e.name)}</h3><div class="muted small">${esc(e.email)} · <span class="code">${esc(e.username)}</span></div>${e.note ? `<div class="muted small">${esc(e.note)}</div>` : ''}</div>
+    <div class="meta"><span><b>Érvényes:</b> ${esc(dOnly(e.validFrom))} – ${e.validUntil ? esc(dOnly(e.validUntil)) : 'korlátlan'}${left !== null && left >= 0 && left <= 14 ? ` <span class="chip warn">${left} nap</span>` : ''}</span>
+      <span><b>Alprojekt:</b> ${e.activeProjects} aktív / ${e.projects} (max ${e.maxProjects})</span><span><b>Órák:</b> ${e.runs}</span><span><b>Utolsó belépés:</b> ${e.lastLogin ? esc(dateTime(e.lastLogin)) : 'még nem lépett be'}</span>
+      <span><b>E-mail:</b> ${e.mailStatus === 'sent' ? `elküldve (${esc(dateTime(e.mailedAt))})` : e.mailStatus === 'failed' ? 'sikertelen' : 'nem ment ki'}</span></div>
+    <div class="row" style="justify-content:flex-end"><span class="chip ${cls}">${label}</span>${e.mustChange ? '<span class="chip warn" title="Még nem cserélt jelszót">jelszócsere vár</span>' : ''}</div>
+    <div class="actions"><button class="btn sm" data-ed="edit">Szerkesztés</button><button class="btn sm" data-ed="extend">+30 nap</button><button class="btn sm" data-ed="extend90">+90 nap</button><button class="btn sm" data-ed="unlimit">Korlátlan</button>
+      <button class="btn sm" data-ed="reset">Új jelszó</button><button class="btn sm" data-ed="resetmail">Új jelszó + e-mail</button><button class="btn sm" data-ed="logout">Kijelentkeztetés</button>
+      <button class="btn sm" data-ed="${e.disabled ? 'enable' : 'disable'}">${e.disabled ? 'Engedélyezés' : 'Letiltás'}</button><button class="btn sm danger" data-ed="delete">Törlés</button></div></article>`; }).join('')
+    : `<p class="card empty">${editors.length ? 'Nincs a szűrésnek megfelelő szerkesztő.' : 'Még nincs szerkesztő. Hozd létre az elsőt az „+ Új szerkesztő” gombbal.'}</p>`;
+}
+$('#e-filter').addEventListener('input', renderEditors);
+
+function showCreds(ed, password, title) {
+  lastCred = { id: ed.id, password, kind: title === 'reset' ? 'reset' : 'new' };
+  $('#cred-title').textContent = title === 'reset' ? 'Új jelszó' : 'Belépési adatok';
+  const url = `${location.origin}/`;
+  $('#cred-box').innerHTML = `<dt>Név</dt><dd>${esc(ed.name)}</dd><dt>Belépés</dt><dd>${esc(url)}</dd><dt>Felhasználónév</dt><dd>${esc(ed.username)}</dd><dt>Jelszó</dt><dd>${esc(password)}</dd><dt>Érvényes</dt><dd>${esc(dOnly(ed.validFrom))} – ${ed.validUntil ? esc(dOnly(ed.validUntil)) : 'korlátlan'}</dd>`;
+  $('#cred-mail').textContent = '';
+  $('#cred-dialog').showModal();
+}
+async function sendMail(id, password, kind) {
+  $('#cred-mail').textContent = 'E-mail küldése…';
+  let out;
+  try { out = await (await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: session.token, id, password, kind }), signal: AbortSignal.timeout(15000) })).json(); } catch { out = { ok: false, message: 'Nincs kapcsolat a szerverrel.' }; }
+  $('#cred-mail').textContent = out.ok ? 'Az e-mail elment a megadott címre.' : out.message || 'Az e-mail nem ment el.';
+  $('#cred-mail').className = `small ${out.ok ? '' : 'error'}`;
+  await loadEditors(); return out.ok;
+}
+$('#cred-mailbtn').addEventListener('click', () => lastCred && sendMail(lastCred.id, lastCred.password, lastCred.kind));
+$('#cred-copy').addEventListener('click', async () => {
+  const t = [...$('#cred-box').children].reduce((a, el, i, arr) => (el.tagName === 'DT' ? `${a}${el.textContent}: ${arr[i + 1].textContent}\n` : a), '');
+  try { await navigator.clipboard.writeText(t); toast('Vágólapra másolva.'); } catch { toast('A másolás nem sikerült – jelöld ki kézzel.', true); }
+});
+$('#cred-dialog [data-close]').addEventListener('click', () => { $('#cred-dialog').close(); lastCred = null; $('#cred-box').innerHTML = ''; });
+
+let editing = null;
+function openEditorDialog(ed) {
+  editing = ed; const f = $('#editor-form'); f.reset(); $('#ed-error').textContent = '';
+  $('#ed-title').textContent = ed ? 'Szerkesztő adatai' : 'Új szerkesztő';
+  $('#ed-submit').textContent = ed ? 'Mentés' : 'Létrehozás';
+  $('#ed-creds').hidden = !!ed; $('#ed-mail-row').hidden = !!ed;
+  f.elements.validFrom.value = ymd(ed?.validFrom || new Date().toISOString());
+  f.elements.validUntil.value = ed ? ymd(ed.validUntil) : ymd(new Date(Date.now() + 180 * 864e5).toISOString());
+  if (ed) { f.elements.name.value = ed.name; f.elements.email.value = ed.email; f.elements.maxProjects.value = ed.maxProjects; f.elements.note.value = ed.note || ''; }
+  $('#editor-dialog').showModal();
+}
+$('#e-new').addEventListener('click', () => openEditorDialog(null));
+$('#editor-dialog [data-close]').addEventListener('click', () => $('#editor-dialog').close());
+$('#ed-presets').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-span]')?.dataset.span; if (d === undefined) return; const f = $('#editor-form').elements;
+  f.validUntil.value = Number(d) ? ymd(new Date(Date.now() + Number(d) * 864e5).toISOString()) : '';
+});
+$('#editor-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = new FormData(e.target); const err = $('#ed-error'); err.textContent = '';
+  const from = f.get('validFrom'); const until = f.get('validUntil');
+  if (from && until && until < from) { err.textContent = 'A hozzáférés vége nem lehet a kezdete előtt.'; return; }
+  const data = { name: f.get('name'), email: f.get('email'), maxProjects: Number(f.get('maxProjects')) || 20, note: f.get('note') || '', validFrom: startOfDay(from), validUntil: endOfDay(until) };
+  if (!editing) { if (f.get('username')) data.username = f.get('username'); if (f.get('password')) data.password = f.get('password'); }
+  const r = await rpc('cs_editor_save', { p_token: session.token, p_id: editing?.id ?? null, p_data: data });
+  if (r.error === 'auth') return toLogin();
+  if (!r.ok) { err.textContent = r.message; return; }
+  $('#editor-dialog').close(); await loadEditors();
+  if (!editing) { showCreds(r.editor, r.password, 'new'); if (f.get('mail')) await sendMail(r.editor.id, r.password, 'new'); } else toast('Mentve.');
+});
+$('#editors').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ed]'); if (!b) return;
+  const ed = editors.find((x) => x.id === b.closest('[data-id]').dataset.id); const a = b.dataset.ed;
+  if (a === 'edit') return openEditorDialog(ed);
+  if (a === 'delete' && !window.confirm(`Törlöd „${ed.name}” fiókját? A projektjei megmaradnak, de gazdátlanná válnak (te kezelheted őket). Ez nem vonható vissza.`)) return;
+  if (a === 'disable' && !window.confirm(`Letiltod „${ed.name}” hozzáférését? Azonnal kijelentkezik.`)) return;
+  b.disabled = true;
+  const act = { extend90: 'extend', resetmail: 'reset' }[a] || a;
+  const arg = a === 'extend' ? { days: 30 } : a === 'extend90' ? { days: 90 } : {};
+  const r = await call('cs_editor_action', { p_id: ed.id, p_action: act, p_arg: arg });
+  b.disabled = false; if (!r.ok) return;
+  if (act === 'reset') { showCreds(r.editor, r.password, 'reset'); if (a === 'resetmail') await sendMail(ed.id, r.password, 'reset'); }
+  else toast({ extend: 'Hozzáférés meghosszabbítva.', unlimit: 'Korlátlan hozzáférés.', disable: 'Letiltva.', enable: 'Engedélyezve.', logout: 'Kijelentkeztetve.', delete: 'Törölve.' }[act] || 'Kész.');
+  await loadEditors(); if (act === 'delete') await loadProjects();
+});
 
 // ───────── betöltés ─────────
 async function loadProjects() {
@@ -227,7 +396,7 @@ function renderProjects() {
   const list = projects.filter((p) => p.archived === arch && (!g || p.group === g) && (!q || `${p.title} ${p.code} ${p.group}`.toLowerCase().includes(q)));
   $('#projects').innerHTML = list.length ? list.map((p) => `<article class="card project${p.archived ? ' archived' : ''}" data-id="${esc(p.id)}">
     <div class="row" style="justify-content:space-between"><span class="chip">${esc(p.group || 'Nincs csoport')}</span>${p.archived ? '<span class="chip off">Archivált</span>' : p.live ? `<span class="chip live">● élő: ${p.live} fő</span>` : '<span class="chip off">Nem aktív</span>'}</div>
-    <h3>${esc(p.title)}</h3><p class="muted small">Kód: <span class="code">${esc(p.code)}</span> · utolsó óra: ${esc(dateTime(p.lastRun))}</p>
+    <h3>${esc(p.title)}</h3>${!isEditor() && p.ownerName ? `<p class="muted small">Szerkesztő: ${esc(p.ownerName)}</p>` : ''}<p class="muted small">Kód: <span class="code">${esc(p.code)}</span> · utolsó óra: ${esc(dateTime(p.lastRun))}</p>
     <dl><div><dt>Órák</dt><dd>${p.runs}</dd></div><div><dt>Résztvevők</dt><dd>${p.participants}</dd></div><div><dt>Kvízkérdés</dt><dd>${p.quizCount}</dd></div><div><dt>PIN</dt><dd>${p.hasPin ? 'beállítva' : 'nincs'}</dd></div></dl>
     <div class="row actions">${p.archived
     ? `<button class="btn sm primary" data-do="restore">Visszaállítás</button><button class="btn sm" data-do="duplicate">Másolat</button><button class="btn sm" data-do="stats">Elemzés</button><button class="btn sm danger" data-do="delete">Végleges törlés</button>`
@@ -272,10 +441,11 @@ function showTab() {
   const h = location.hash.slice(1);
   tab = TABS.includes(h) ? h : 'attekintes';
   hideTip();
-  TABS.forEach((t) => { $(`#tab-${t}`).hidden = !loaded || t !== tab; });
+  ['attekintes', 'alprojektek', 'orak', 'szerkesztok'].forEach((t) => { $(`#tab-${t}`).hidden = !loaded || t !== tab; });
   $$('[data-tab]').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  $('#filters').hidden = !loaded || tab === 'alprojektek';
-  $('#sample-note').hidden = !sample || tab === 'alprojektek';
+  $('#filters').hidden = !loaded || tab === 'alprojektek' || tab === 'szerkesztok';
+  $('#sample-note').hidden = !sample || tab === 'alprojektek' || tab === 'szerkesztok';
+  if (tab === 'szerkesztok' && loaded) loadEditors();
 }
 window.addEventListener('hashchange', showTab);
 const markDays = () => $$('[data-days]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
@@ -286,13 +456,14 @@ $('#refresh').addEventListener('click', async () => { await loadProjects(); if (
 
 markDays(); showTab();
 async function init() {
+  if (!(await identify())) { $('#loading').innerHTML = 'A kapcsolat nem elérhető. <button class="btn sm" id="retry" type="button">Újra</button>'; $('#retry').addEventListener('click', init); return; }
   const results = await Promise.all([loadProjects(), loadAnalytics()]);
   if (!results.every(Boolean)) {
     $('#loading').innerHTML = 'Az adatok nem tölthetők be. <button class="btn sm" id="retry" type="button">Újra</button>';
     $('#retry').addEventListener('click', init);
     return;
   }
-  loaded = true; $('#loading').hidden = true; showTab();
+  loaded = true; $('#loading').hidden = true; showTab(); maybeAutoTour();
 }
 if (session?.token) init();
 setInterval(() => { if (loaded && tab === 'alprojektek' && !document.hidden) loadProjects(); }, 15000);

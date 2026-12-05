@@ -1,5 +1,7 @@
 import { $, esc, LETTERS, mountBrand, rpc, store, codeFromPath, url, qrSvg, toast, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
 import { bindFloatButton, canFloat } from './float.js';
+import { startTour } from './tour.js';
+import { mountThemeSwitch } from './common.js';
 
 mountBrand();
 const code = codeFromPath();
@@ -60,8 +62,22 @@ async function refresh() {
   state = r; syncClock(r.now); render();
 }
 
+mountThemeSwitch($('#head-tools'));
+const TSTEPS = [
+  { title: 'Oktatói panel', text: 'Óra közben ezt a nézetet használd telefonon vagy másik képernyőn. Itt látod élőben a hallgatók jelzéseit, kérdéseit és a kvízeredményeket.' },
+  { sel: '#axes', title: 'Élő jelzések', text: 'Három tengelyen (tempó, terminológia, módszertan) látod, hányan jeleznek egyik vagy másik irányba. A sáv színe a küszöbátlépést mutatja.' },
+  { sel: '#banner', title: 'Javaslat', text: 'Ha egy irány átlépi a küszöböt, a sáv szöveges javaslatot ad (pl. „Lassíts!”).' },
+  { sel: '#float', title: 'Vetítés', text: 'A lebegő widget vagy a vászon megnyitásával a hallgatók is látják az összesített képet a vetítőn.' },
+  { sel: '#questions', title: 'Hallgatói kérdések', text: 'A névtelen kérdések itt jelennek meg; moderálás esetén te engedélyezed, mi kerüljön a vászonra.' },
+  { sel: '#quizzes', title: 'Kvíz indítása', text: 'A kvízkérdéseket innen indíthatod; a hallgatók telefonról válaszolnak, az eredmény élőben látszik.' },
+  { sel: '#end-run', title: 'Óra lezárása', text: 'Az óra végén zárd le – ekkor kerül be az elemzésbe (Órák menü).' },
+];
+const ttb = document.createElement('button'); ttb.type = 'button'; ttb.className = 'btn sm'; ttb.textContent = '? Mentor'; ttb.hidden = true;
+ttb.addEventListener('click', () => startTour(TSTEPS, {})); $('#head-tools').prepend(ttb);
+let tourOffered = false;
 function render() {
-  $('#panel').hidden = false; $('#logout').hidden = false; $('#back').hidden = !state.isMaster;
+  $('#panel').hidden = false; $('#logout').hidden = false; $('#back').hidden = !state.isMaster; ttb.hidden = !state.isMaster;
+  if (state.isMaster && !tourOffered) { tourOffered = true; const m = store.get('cs_master'); if (m?.role === 'editor') rpc('cs_me', { p_token: m.token }).then((me) => { if (me.ok && me.prefs?.mentor !== false && !me.prefs?.tours?.includes('teacher')) setTimeout(() => startTour(TSTEPS, { onEnd: () => rpc('cs_prefs_save', { p_token: m.token, p_prefs: { tours: [...new Set([...(me.prefs?.tours || []), 'teacher'])] } }) }), 600); }); }
   $('#title').textContent = state.title;
   const st = $('#status'); st.hidden = false;
   st.className = `chip ${state.run ? 'live' : 'off'}`;

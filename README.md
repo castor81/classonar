@@ -1,7 +1,7 @@
 # CLASSonar
 
 Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, módszertan), hallgatói kérdésekkel és kvízzel.
-**Verzió: v0.7 (2026-12-01)**
+**Verzió: v0.8 (2026-12-02)**
 
 ## Nézetek
 
@@ -74,6 +74,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Változásnapló
 
+- **v0.8 (2026-12-02):** szerkesztői jogosultság (master: „Szerkesztői jogok” menü – fiók létrehozása név/e-mail alapján, generált vagy egyedi felhasználónév és jelszó, érvényességi idő, hosszabbítás, letiltás, kvóta, e-mail kiküldés n8n webhookon át; a szerkesztő csak a saját alprojektjeit és azok adatait látja, első belépéskor jelszót cserél); sötét/világos téma kapcsoló; a vászon színpalettája projektenként állítható (előre elkészített és egyedi); kapcsolható „Mentor” (vezetett bemutató a kiemelt elemmel). Migráció: `supabase/migrations/003_cs_v08.sql`. E-mail: `api/mail.js` (env: `CS_MAIL_WEBHOOK_URL`, `CS_MAIL_WEBHOOK_SECRET`).
 - **v0.7 (2026-12-01):** válaszadó mód a hallgatói felületen futó kvízkérdésnél.
 - **v0.6 (2026-12-01):** kikapcsoló gomb a widgeten; PowerPointból indítható hivatkozás és indítóoldal.
 - **v0.5 (2026-12-01):** lebegő widget a vetítés felett, bővítmény nélkül.

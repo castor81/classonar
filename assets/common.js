@@ -1,5 +1,5 @@
 // CLASSonar – közös modul
-export const VERSION = 'v0.7 · 2026-12-01';
+export const VERSION = 'v0.8 · 2026-12-02';
 
 export const AXES = [
   { name: 'Tempó', neg: 'Túl lassú', pos: 'Túl gyors', negAct: 'Gyorsíts!', posAct: 'Lassíts!' },
@@ -53,6 +53,24 @@ export function deviceId() {
   return id;
 }
 
+// ───────── téma (sötét / világos) ─────────
+export const theme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+export function setTheme(t) {
+  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+  store.set('cs_theme', theme());
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme() === 'light' ? '#e4dfca' : '#262A3D');
+  document.dispatchEvent(new CustomEvent('cs-theme', { detail: theme() }));
+}
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>';
+// kapcsoló a megadott helyre; `nav` = oldalsáv-stílus (ikon + felirat), egyébként csúszka
+export function mountThemeSwitch(host, { nav = false, onChange } = {}) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'switch'; b.setAttribute('role', 'switch'); b.id = b.id || 'theme-switch';
+  b.innerHTML = nav ? `${SUN}<span>Világos téma</span>` : '<span class="knob"></span><span>Világos téma</span>';
+  const sync = () => { b.setAttribute('aria-checked', String(theme() === 'light')); b.title = 'Sötét / világos téma'; };
+  b.addEventListener('click', () => { setTheme(theme() === 'light' ? 'dark' : 'light'); sync(); onChange?.(theme()); });
+  sync(); host.append(b); return b;
+}
 export const codeFromPath = () => {
   const m = location.pathname.match(/\/(?:s|t|w|screen)\/([A-Za-z0-9]{6})\/?$/);
   return (m ? m[1] : new URLSearchParams(location.search).get('code') || '').toUpperCase();

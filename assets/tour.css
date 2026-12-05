@@ -1,0 +1,16 @@
+/* CLASSonar – mentor: a kiemelt elem körül a képernyő elsötétül */
+.tour-block { position: fixed; inset: 0; z-index: 9000; background: transparent; }
+.tour-spot { position: fixed; z-index: 9001; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(10, 10, 6, .72), 0 0 0 3px var(--accent), 0 0 26px 4px rgba(224, 172, 58, .55); transition: top .28s ease, left .28s ease, width .28s ease, height .28s ease; }
+.tour-tip { position: fixed; z-index: 9002; width: min(340px, calc(100vw - 24px)); background: #2f2d22; color: #fbf7ea; border: 1px solid rgba(255, 224, 150, .45); border-radius: 16px; padding: 16px 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); font-size: .88rem; line-height: 1.5; }
+html[data-theme="light"] .tour-tip { background: #fffdf4; color: #262a3d; border-color: rgba(122, 86, 10, .5); }
+.tour-tip h3 { font-size: 1.12rem; margin: 0 0 6px; color: inherit; }
+.tour-tip p { margin: 0; }
+.tour-tip .tour-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+.tour-tip .tour-count { font-size: .74rem; opacity: .75; font-weight: 600; }
+.tour-tip .tour-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tour-tip button { font: 600 .78rem var(--font-body); min-height: 34px; padding: .3rem .8rem; border-radius: 10px; border: 1px solid rgba(255, 224, 150, .4); background: rgba(255, 246, 218, .1); color: inherit; cursor: pointer; }
+html[data-theme="light"] .tour-tip button { border-color: rgba(38, 42, 61, .3); background: rgba(38, 42, 61, .06); }
+.tour-tip button.primary { background: linear-gradient(180deg, #996f0c, #6f4f08); color: #fff; border-color: rgba(255, 224, 150, .45); }
+.tour-tip button:focus-visible { outline: 3px solid #ffd36b; outline-offset: 2px; }
+.tour-tip button.skip { border-color: transparent; background: transparent; text-decoration: underline; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }

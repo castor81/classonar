@@ -49,11 +49,11 @@ body::before, body::after, html::after { content: ""; position: fixed; pointer-e
 body::before {
   inset: -22vmax;
   background:
-    radial-gradient(30% 32% at 24% 28%, rgba(108, 135, 172, .62), transparent 70%),
-    radial-gradient(26% 30% at 76% 24%, rgba(181, 133, 15, .52), transparent 70%),
-    radial-gradient(34% 34% at 70% 76%, rgba(145, 136, 103, .60), transparent 70%),
-    radial-gradient(24% 28% at 26% 76%, rgba(164, 59, 38, .38), transparent 70%),
-    radial-gradient(44% 44% at 48% 52%, rgba(88, 95, 53, .62), transparent 72%);
+    radial-gradient(30% 32% at 24% 28%, var(--b1, rgba(108, 135, 172, .62)), transparent 70%),
+    radial-gradient(26% 30% at 76% 24%, var(--b2, rgba(181, 133, 15, .52)), transparent 70%),
+    radial-gradient(34% 34% at 70% 76%, var(--b3, rgba(145, 136, 103, .60)), transparent 70%),
+    radial-gradient(24% 28% at 26% 76%, var(--b4, rgba(164, 59, 38, .38)), transparent 70%),
+    radial-gradient(44% 44% at 48% 52%, var(--b5, rgba(88, 95, 53, .62)), transparent 72%);
   animation: cs-drift 38s ease-in-out infinite alternate;
 }
 body::after {
@@ -167,7 +167,7 @@ dialog::backdrop { background: rgba(14, 14, 10, .55); }
 
 .opts { display: flex; flex-direction: column; gap: 6px; }
 .opt { position: relative; overflow: hidden; display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: .45em .75em; border-radius: 11px; background: var(--inset); border: 2px solid transparent; }
-.opt > i { position: absolute; inset: 0 auto 0 0; background: rgba(224, 172, 58, .34); transition: width .45s ease; }
+.opt > i { position: absolute; inset: 0 auto 0 0; background: var(--opt-bar, rgba(224, 172, 58, .34)); transition: width .45s ease; }
 .opt > span { position: relative; overflow-wrap: anywhere; } .opt > b { position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .opt.good { border-color: var(--ok); } .opt.good > i { background: rgba(151, 170, 74, .60); }
 

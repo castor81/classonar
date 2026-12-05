@@ -130,3 +130,15 @@ tbody tr:hover { background: var(--inset); }
 .project dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
 .project dt { font-size: .7rem; color: var(--ink-3); } .project dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .95rem; }
 .project .actions { margin-top: auto; }
+
+/* Szerkesztői jogok (v0.8) */
+.editor-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; }
+.editor-card h3 { overflow-wrap: anywhere; }
+.editor-card .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--ink-2); }
+.editor-card .meta b { font-weight: 600; color: var(--ink-3); }
+.editor-card .actions { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
+.editor-card.off { opacity: .72; }
+.creds { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--inset); border: 1px solid var(--line); }
+.creds dt { color: var(--ink-3); font-size: .78rem; font-weight: 600; } .creds dd { margin: 0; font: 600 1rem var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; user-select: all; }
+#editor-dialog, #cred-dialog, #pw-dialog { width: min(560px, 94vw); max-height: 92vh; overflow: auto; }
+@media (max-width: 760px) { .editor-card { grid-template-columns: minmax(0, 1fr); } }

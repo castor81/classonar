@@ -6,7 +6,10 @@
   <meta name="robots" content="noindex">
   <title>CLASSonar – Szerkesztő</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/cs.css">
+  <link rel="stylesheet" href="/assets/theme.css">
+  <link rel="stylesheet" href="/assets/tour.css">
   <style>
     .cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     @media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
@@ -29,6 +32,14 @@
     .ppt summary { cursor: pointer; font-size: .86rem; font-weight: 600; min-height: 34px; display: flex; align-items: center; gap: 6px; }
     .ppt summary::before { content: "▸"; } .ppt details[open] summary::before { content: "▾"; }
     .ppt ol { margin: 0; padding-left: 1.15rem; font-size: .84rem; display: flex; flex-direction: column; gap: 5px; }
+    .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+    .preset { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--inset); font: 600 .74rem var(--font-body); color: var(--ink-2); }
+    .preset:hover { border-color: var(--line-2); } .preset[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
+    .preset:focus-visible { outline: 3px solid #ffd36b; outline-offset: 2px; }
+    .preset .sw { display: flex; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); } .preset .sw i { flex: 1; }
+    .pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .pickers label { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; color: var(--ink-2); }
+    .pickers input[type="color"] { width: 44px; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--inset); cursor: pointer; }
   </style>
 </head>
 <body>
@@ -37,6 +48,7 @@
     <a class="btn sm" href="/master#alprojektek">← Alprojektek</a>
     <strong id="head-title"></strong> <span class="chip code" id="head-code" hidden></span>
     <span style="flex:1"></span>
+    <span id="head-tools" class="row"></span>
     <a class="btn sm" id="open-teacher" target="_blank" rel="noopener">Oktatói panel ↗</a>
     <a class="btn sm" id="open-screen" target="_blank" rel="noopener">Vászon ↗</a>
   </header>
@@ -61,6 +73,26 @@
           <p class="error" id="settings-error" role="alert"></p>
           <div class="row end"><button class="btn primary" type="submit">Beállítások mentése</button></div>
         </form>
+
+        <section class="card stack" id="palette-card">
+          <header><h2>Színpaletta</h2><span class="muted small">a vászon (widget) megjelenése ehhez a prezentációhoz</span></header>
+          <div class="presets" id="presets" role="group" aria-label="Előre elkészített paletták"></div>
+          <details id="custom-pal"><summary class="small" style="cursor:pointer;font-weight:600">Egyedi színek</summary>
+            <div class="stack" style="margin-top:10px">
+              <div class="pickers">
+                <label><input type="color" id="pc-bg" value="#262a3d"> Háttér</label>
+                <label><input type="color" id="pc-accent" value="#e0ac3a"> Kiemelő szín</label>
+                <label><input type="color" id="pc-neg" value="#6c9bd9"> Negatív irány</label>
+                <label><input type="color" id="pc-pos" value="#e0a04a"> Pozitív irány</label>
+              </div>
+              <label class="check"><input type="checkbox" id="pc-light"> Világos háttér (sötét szöveggel)</label>
+              <p class="muted small">A negatív és a pozitív irány színe a jelzéssávokon és a diagramokon jelenik meg – válassz két jól megkülönböztethető színt.</p>
+            </div>
+          </details>
+          <p class="error" id="pal-error" role="alert"></p>
+          <div class="row end"><span class="chip warn" id="pal-dirty" hidden>Nem mentett paletta</span><button class="btn" type="button" id="pal-reset">Alaphelyzet</button><button class="btn primary" type="button" id="pal-save">Paletta mentése</button></div>
+          <p class="muted small">Az alábbi „Vetítés” szakasz élő előnézete azonnal mutatja a választást.</p>
+        </section>
 
         <section class="card stack">
           <header><h2>Kvízkérdések</h2><span class="muted small" id="quiz-count"></span></header>

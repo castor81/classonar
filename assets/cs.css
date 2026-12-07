@@ -183,3 +183,24 @@ dialog::backdrop { background: rgba(14, 14, 10, .55); }
   body::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ── új kérdéstípusok eredménye ── */
+.pl-cloud { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2em .7em; padding: 8px 4px; line-height: 1.15; }
+.pl-word { font-weight: 800; background: none; border: 0; padding: 0; color: inherit; font-family: inherit; overflow-wrap: anywhere; }
+button.pl-word { cursor: pointer; }
+.pl-word.c0 { color: var(--accent, #c9a465); } .pl-word.c1 { color: #6fa3ef; } .pl-word.c2 { color: #8fbf5a; } .pl-word.c3 { color: #e08a6b; } .pl-word.c4 { color: #a894e0; }
+.pl-word.hid { font-size: .8em; opacity: .45; text-decoration: line-through; font-weight: 600; }
+.pl-scale { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 6px; }
+.pl-col { flex: 1; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; gap: 3px; }
+.pl-col i { align-self: end; width: 70%; min-height: 3px; background: var(--accent, #c9a465); border-radius: 4px 4px 0 0; }
+.pl-meta { font-size: .85em; opacity: .85; margin-top: 6px; }
+.pl-empty { padding: 14px 0; text-align: center; }
+.pl-open { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 360px; overflow: auto; }
+.pl-open li { display: flex; gap: 8px; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(128, 128, 128, .14); }
+.pl-open li > span { min-width: 0; overflow-wrap: anywhere; }
+.pl-open li.hid { opacity: .55; }
+.pl-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-rank li { display: grid; grid-template-columns: 1.6em 1fr minmax(40px, 30%) 2.6em; align-items: center; gap: 8px; }
+.pl-bar { height: 10px; border-radius: 5px; background: rgba(128, 128, 128, .25); overflow: hidden; }
+.pl-bar i { display: block; height: 100%; background: var(--accent, #c9a465); }
+.pl-name { min-width: 0; overflow-wrap: anywhere; }

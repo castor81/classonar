@@ -1,5 +1,5 @@
 // CLASSonar – közös modul
-export const VERSION = 'v0.9 · 2026-12-07';
+export const VERSION = 'v0.10 · 2026-12-07';
 
 export const AXES = [
   { name: 'Tempó', neg: 'Túl lassú', pos: 'Túl gyors', negAct: 'Gyorsíts!', posAct: 'Lassíts!' },
@@ -160,3 +160,42 @@ export function optionBars(quiz) {
 let skew = null;
 export function syncClock(serverNow) { const d = serverNow - Date.now() / 1000; if (skew === null || d > skew || skew - d > 30) skew = d; }
 export const secondsLeft = (endsAt) => Math.max(0, endsAt - (Date.now() / 1000 + (skew ?? 0)));
+
+// ───────── új kérdéstípusok eredménye (szófelhő, skála, nyílt szöveg, rangsor) ─────────
+export const POLL_KIND = { cloud: 'Szófelhő', scale: 'Skála', open: 'Nyílt kérdés', rank: 'Rangsorolás' };
+// admin=true: az oktatói nézet (elrejtett elemek is látszanak, kezelőgombokkal); egyébként a nyilvános kép
+export function pollResultHtml(poll, { admin = false } = {}) {
+  const r = poll?.result; if (!r) return '';
+  const n = r.n ?? 0;
+  if (poll.kind === 'cloud') {
+    const ws = r.words || [];
+    if (!ws.length) return '<p class="muted pl-empty">Még nincs beérkezett szó.</p>';
+    const top = Math.max(...ws.filter((w) => !w.hidden).map((w) => w.n), 1);
+    return `<div class="pl-cloud">${ws.map((w, i) => {
+      const size = 0.8 + (1.9 * w.n) / top;
+      const hue = i % 5;
+      if (w.hidden) return `<button type="button" class="pl-word hid" data-pl-word="show" data-k="${esc(w.k)}" title="Visszaállítás">${esc(w.w)}</button>`;
+      return admin
+        ? `<button type="button" class="pl-word c${hue}" style="font-size:${size.toFixed(2)}em" data-pl-word="hide" data-k="${esc(w.k)}" title="Elrejtés (${w.n}×)">${esc(w.w)}</button>`
+        : `<span class="pl-word c${hue}" style="font-size:${size.toFixed(2)}em">${esc(w.w)}</span>`;
+    }).join(' ')}</div>`;
+  }
+  if (poll.kind === 'scale') {
+    const c = r.counts || []; const mx = Math.max(...c, 1);
+    return `<div class="pl-scale">${c.map((v, i) => `<div class="pl-col"><span class="num">${v}</span><i style="height:${Math.round((v * 100) / mx)}%"></i><b>${i + 1}</b></div>`).join('')}</div><p class="pl-meta">${n ? `Átlag: <strong class="num">${esc(String(r.avg).replace('.', ','))}</strong> · ${n} válasz` : 'Még nincs válasz.'}</p>`;
+  }
+  if (poll.kind === 'open') {
+    const items = r.items || [];
+    const head = admin && r.pending ? `<p class="pl-meta"><strong>${r.pending}</strong> jóváhagyásra vár <button type="button" class="btn sm" data-pl-act="poll_show_all">Mind megjelenítése</button></p>` : '';
+    if (!items.length) return `${head}<p class="muted pl-empty">${n ? 'A beérkezett válaszok jóváhagyásra várnak.' : 'Még nincs válasz.'}</p>`;
+    return `${head}<ul class="pl-open">${items.map((x) => `<li class="${x.hidden ? 'hid' : ''}"><span>${esc(x.t)}</span>${admin ? `<button type="button" class="btn sm" data-pl-act="${x.hidden ? 'poll_show' : 'poll_hide'}" data-id="${esc(x.id)}">${x.hidden ? 'Jóváhagyás' : 'Elrejtés'}</button>` : ''}</li>`).join('')}</ul>`;
+  }
+  if (poll.kind === 'rank') {
+    const items = poll.config?.items || []; const avg = r.avg || [];
+    if (!n) return '<p class="muted pl-empty">Még nincs válasz.</p>';
+    const order = items.map((t, i) => ({ t, a: Number(avg[i]) })).sort((x, y) => x.a - y.a);
+    const m = items.length;
+    return `<ol class="pl-rank">${order.map((o, i) => `<li><span class="pl-pos">${i + 1}.</span><span class="pl-name">${esc(o.t)}</span><span class="pl-bar"><i style="width:${Math.round(((m + 1 - o.a) * 100) / m)}%"></i></span><span class="num pl-avg">${esc(o.a.toFixed(1).replace('.', ','))}</span></li>`).join('')}</ol><p class="pl-meta">Átlagos helyezés (1 = legfontosabb) · ${n} válasz</p>`;
+  }
+  return '';
+}

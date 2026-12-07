@@ -4,6 +4,7 @@ import { startTour } from './tour.js';
 import { SAMPLE_QUIZZES } from './samples.js';
 import { readXlsx, parseQuizRows, ImportError } from './quizimport.js';
 import { bindFloatButton } from './float.js';
+import { TEMPLATES, emptyPoll } from './templates.js';
 
 mountBrand();
 bindFloatButton($('#float'), () => project.code, $('#float-note'));
@@ -12,6 +13,8 @@ if (!session?.token) location.replace('/');
 const id = location.pathname.match(/\/master\/p\/([0-9a-f-]{36})/i)?.[1] ?? new URLSearchParams(location.search).get('id');
 let project = null;
 let quizzes = [];
+let polls = [];
+let pollsDirty = false;
 let dirty = false;
 
 function toLogin() { store.del('cs_master'); location.replace('/'); }
@@ -21,7 +24,7 @@ async function call(fn, args) {
   return r;
 }
 const setDirty = (v) => { dirty = v; $('#dirty').hidden = !v; };
-window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+window.addEventListener('beforeunload', (e) => { if (dirty || pollsDirty) e.preventDefault(); });
 
 function fill(p) {
   project = p; setPalette(p.palette ?? null, false);
@@ -148,6 +151,61 @@ $('#save-quizzes').addEventListener('click', async (e) => {
   quizzes = r.quizzes; setDirty(false); renderQuizzes(); $('#import-result').hidden = true; toast('Kérdések mentve.');
 });
 
+// ───────── szófelhő / skála / nyílt kérdés / rangsorolás ─────────
+const KIND = { cloud: 'Szófelhő', scale: 'Skála', open: 'Nyílt kérdés', rank: 'Rangsorolás' };
+const setPollsDirty = (v) => { pollsDirty = v; $('#poll-dirty').hidden = !v; };
+function renderPolls() {
+  $('#poll-count').textContent = `${polls.length} kérdés`;
+  $('#polls').innerHTML = polls.length ? polls.map((q, i) => `<fieldset class="quiz stack" data-i="${i}" style="gap:8px"><legend class="chip">${i + 1}. · ${KIND[q.kind]}</legend>
+    <textarea data-f="body" maxlength="200" aria-label="${i + 1}. kérdés szövege" placeholder="Kérdés szövege">${esc(q.body)}</textarea>
+    ${q.kind === 'scale' ? `<div class="row"><label class="check">Fokozatok <select data-f="max"><option value="5"${q.config.max === 5 ? ' selected' : ''}>5</option><option value="7"${q.config.max === 7 ? ' selected' : ''}>7</option></select></label><input data-f="low" maxlength="30" value="${esc(q.config.low)}" placeholder="Alsó végpont (pl. Nem)" aria-label="Alsó végpont címkéje"><input data-f="high" maxlength="30" value="${esc(q.config.high)}" placeholder="Felső végpont (pl. Igen)" aria-label="Felső végpont címkéje"></div>` : ''}
+    ${q.kind === 'rank' ? q.config.items.map((o, j) => `<div class="answer"><strong>${j + 1}.</strong><input data-f="item" data-j="${j}" maxlength="60" value="${esc(o)}" aria-label="${j + 1}. elem"><button type="button" class="btn sm" data-a="del-item" data-j="${j}" aria-label="${j + 1}. elem törlése"${q.config.items.length <= 2 ? ' disabled' : ''}>✕</button></div>`).join('') + `<div class="row"><button type="button" class="btn sm" data-a="add-item"${q.config.items.length >= 6 ? ' disabled' : ''}>+ Elem</button></div>` : ''}
+    ${q.kind === 'cloud' ? '<p class="muted small">A hallgatók legfeljebb 3 szót írhatnak (egyenként 24 karakterig).</p>' : ''}
+    ${q.kind === 'open' ? '<p class="muted small">Moderált munkamenetben a válaszok csak jóváhagyás után látszanak a vásznon.</p>' : ''}
+    <div class="row"><span style="flex:1"></span><button type="button" class="btn sm" data-a="up" aria-label="Feljebb"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn sm" data-a="down" aria-label="Lejjebb"${i === polls.length - 1 ? ' disabled' : ''}>↓</button><button type="button" class="btn sm danger" data-a="del">Törlés</button></div></fieldset>`).join('')
+    : '<p class="muted">Még nincs ilyen kérdés. Adj hozzá egyet, vagy válassz kész sablont.</p>';
+}
+$('#polls').addEventListener('input', (e) => {
+  const box = e.target.closest('[data-i]'); const f = e.target.dataset.f;
+  if (!box || !f) return;
+  const q = polls[box.dataset.i];
+  if (f === 'body') q.body = e.target.value;
+  else if (f === 'item') q.config.items[e.target.dataset.j] = e.target.value;
+  else if (f === 'max') q.config.max = Number(e.target.value);
+  else if (f === 'low' || f === 'high') q.config[f] = e.target.value;
+  setPollsDirty(true);
+});
+$('#polls').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  const i = Number(b.closest('[data-i]').dataset.i); const q = polls[i]; const a = b.dataset.a;
+  if (a === 'add-item') q.config.items.push('');
+  else if (a === 'del-item') q.config.items.splice(Number(b.dataset.j), 1);
+  else if (a === 'del') { if (q.body && !window.confirm('Törlöd ezt a kérdést? (A mentésig visszavonható az oldal újratöltésével.)')) return; polls.splice(i, 1); }
+  else { const k = a === 'up' ? i - 1 : i + 1; [polls[i], polls[k]] = [polls[k], polls[i]]; }
+  setPollsDirty(true); renderPolls();
+});
+$$('[data-addpoll]').forEach((b) => b.addEventListener('click', () => {
+  polls.push(emptyPoll(b.dataset.addpoll)); setPollsDirty(true); renderPolls();
+  $('#polls').lastElementChild.querySelector('textarea').focus();
+}));
+$('#tpl').innerHTML += TEMPLATES.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+$('#tpl').addEventListener('change', () => { $('#tpl-about').textContent = TEMPLATES.find((t) => t.id === $('#tpl').value)?.about ?? ''; });
+$('#tpl-add').addEventListener('click', () => {
+  const t = TEMPLATES.find((x) => x.id === $('#tpl').value);
+  if (!t) { toast('Válassz sablont.', true); return; }
+  if (polls.length + t.polls.length > 50) { $('#poll-error').textContent = 'Legfeljebb 50 kérdés menthető.'; return; }
+  polls.push(...t.polls.map((q) => ({ id: null, kind: q.kind, body: q.body, config: JSON.parse(JSON.stringify(q.config)) })));
+  $('#poll-error').textContent = ''; setPollsDirty(true); renderPolls(); toast(`${t.polls.length} kérdés hozzáadva – még menteni kell.`);
+});
+$('#save-polls').addEventListener('click', async (e) => {
+  $('#poll-error').textContent = ''; e.target.disabled = true;
+  const r = await call('cs_polls_save', { p_id: project.id, p_polls: polls });
+  e.target.disabled = false;
+  if (!r.ok) { $('#poll-error').textContent = r.message || 'A mentés nem sikerült.'; return; }
+  polls = r.polls || []; setPollsDirty(false); renderPolls(); toast('Kérdések mentve.');
+});
+
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   const text = $(`#${b.dataset.copy}`).textContent;
   try { await navigator.clipboard.writeText(text); toast('A vágólapra másolva.'); } catch { toast(text); }
@@ -173,7 +231,7 @@ async function init() {
   if (!id) { location.replace('/master#alprojektek'); return; }
   const r = await call('cs_project_get', { p_id: id });
   if (!r.ok) { $('#loading').textContent = r.message || 'Nem tölthető be.'; return; }
-  fill(r.project); quizzes = r.quizzes; renderQuizzes();
+  fill(r.project); quizzes = r.quizzes; renderQuizzes(); polls = r.polls || []; renderPolls();
   $('#loading').hidden = true; $('#editor').hidden = false;
   connect();
 }

@@ -1,5 +1,5 @@
 import { applyPalette } from './palette.js';
-import { $, esc, mountBrand, getState, codeFromPath, url, qrSvg, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
+import { $, esc, mountBrand, getState, codeFromPath, url, qrSvg, poll, renderAxes, renderBanner, optionBars, pollResultHtml, POLL_KIND, syncClock, secondsLeft, clock } from './common.js';
 
 const light = new URLSearchParams(location.search).get('theme') === 'light';
 document.body.className = light ? 'light' : 'dark';
@@ -31,7 +31,7 @@ if (!demo && !params.has('preview')) {
   on.addEventListener('click', () => hide(false));
 }
 
-const view = (id) => ['msg', 'qr', 'signals', 'question', 'quiz'].forEach((v) => { $(`#v-${v}`).hidden = v !== id; });
+const view = (id) => ['msg', 'qr', 'signals', 'question', 'quiz', 'poll'].forEach((v) => { $(`#v-${v}`).hidden = v !== id; });
 let state = null;
 let failures = 0;
 
@@ -66,7 +66,7 @@ async function refresh() {
 }
 
 // Prioritás: kvíz → hallgatói kérdés → jelzések (üres teremnél vagy kérésre a QR-kód).
-let palKey = ''; let touched = false;
+let palKey = ''; let touched = false; let palHtml = '';
 function paint(p) {
   const k = JSON.stringify(p ?? null); if (k === palKey) return; palKey = k;
   applyPalette(p); mountBrand(p ? (p.light ? 'light' : 'dark') : (light ? 'light' : 'dark'));
@@ -88,6 +88,13 @@ function render() {
     if (!podium.hidden) podium.innerHTML = q.top.map((t, i) => `<div>${['🥇', '🥈', '🥉'][i]} Hallgató ${esc(t.num)}<b class="num">${esc(t.score)} p</b></div>`).join('');
     tickQuiz();
     view('quiz');
+  } else if (state.poll) {
+    const p = state.poll;
+    $('#poll-kind').textContent = POLL_KIND[p.kind] || 'Kérdés';
+    $('#poll-n').textContent = `${p.result?.n ?? 0} válasz${p.open ? '' : ' · lezárva'}`;
+    $('#poll-body').textContent = p.body;
+    const h = pollResultHtml(p); if (h !== palHtml) { palHtml = h; $('#poll-res').innerHTML = h; }
+    view('poll');
   } else if (state.question) {
     $('#q-who').textContent = `Hallgató ${state.question.num} kérdezi`;
     $('#q-body').textContent = state.question.body;

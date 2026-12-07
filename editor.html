@@ -106,6 +106,17 @@
           <p class="error" id="quiz-error" role="alert"></p>
           <div class="row savebar"><span class="chip warn" id="dirty" hidden>Nem mentett módosítás</span><span></span><button class="btn primary" id="save-quizzes" type="button">Kérdések mentése</button></div>
         </section>
+
+        <section class="card stack" id="polls-card">
+          <header><h2>Szófelhő, skála, nyílt kérdés, rangsor</h2><span class="muted small" id="poll-count"></span></header>
+          <p class="muted small">Gyors, pontozás nélküli visszajelzések. Az indítás az oktatói panelről történik; a válaszok névtelenek.</p>
+          <div class="stack" id="polls"></div>
+          <div class="row"><button class="btn" data-addpoll="cloud" type="button">+ Szófelhő</button><button class="btn" data-addpoll="scale" type="button">+ Skála</button><button class="btn" data-addpoll="open" type="button">+ Nyílt kérdés</button><button class="btn" data-addpoll="rank" type="button">+ Rangsorolás</button></div>
+          <div class="row"><label class="field" style="flex:1;min-width:220px">Kész magyar sablon<select id="tpl"><option value="">Válassz sablont…</option></select></label><button class="btn" id="tpl-add" type="button">Sablon hozzáadása</button></div>
+          <p class="muted small" id="tpl-about"></p>
+          <p class="error" id="poll-error" role="alert"></p>
+          <div class="row savebar"><span class="chip warn" id="poll-dirty" hidden>Nem mentett módosítás</span><span></span><button class="btn primary" id="save-polls" type="button">Kérdések mentése</button></div>
+        </section>
       </div>
 
       <div class="stack">

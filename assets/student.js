@@ -14,6 +14,9 @@ let quizSig = '';
 let sent = null;        // itt elküldött kvízválasz (a következő ping még késhet)
 let missed = null;      // kvíz, amelyre a szerver már nem fogad választ
 let loops = [];
+let pollSig = '';
+let pollSent = null;    // itt elküldött kérdés azonosítója
+let rankDraft = null;   // {id, order:[..]}
 
 const show = (id) => ['join', 'closed', 'main'].forEach((s) => { $(`#${s}`).hidden = s !== id; });
 
@@ -27,7 +30,7 @@ $('#rejoin').addEventListener('click', () => join());
 
 function closed() {
   loops.forEach((l) => l.stop()); loops = [];
-  signals = [{}, {}, {}]; me = null; quizSig = ''; sent = null; missed = null;
+  signals = [{}, {}, {}]; me = null; quizSig = ''; sent = null; missed = null; pollSig = ''; pollSent = null; rankDraft = null;
   answerMode(false);
   $('#who').hidden = true;
   show('closed');
@@ -64,7 +67,7 @@ async function ping() {
   $('#who').textContent = `Hallgató ${r.num}`; $('#who').hidden = false;
   const now = Date.now();
   signals = [0, 1, 2].map((i) => (r.signals[i] ? { value: r.signals[i].value, until: now + r.signals[i].left * 1000 } : signals[i].value === 0 && signals[i].until > now ? signals[i] : {}));
-  renderSignals(); renderQuiz();
+  renderSignals(); renderQuiz(); renderPoll();
 }
 
 async function refresh() {
@@ -74,7 +77,7 @@ async function refresh() {
   state = r; syncClock(r.now);
   if (revealedNow) loops[0]?.now(); // a pontszám azonnal frissüljön
   ttl = r.ttl; $('#title').textContent = r.title;
-  renderQuiz();
+  renderQuiz(); renderPoll();
 }
 
 function renderSignals() {
@@ -160,6 +163,78 @@ $('#quiz').addEventListener('click', async (e) => {
   toast('Válasz elküldve.');
 });
 
+// ───────── új kérdéstípusok: szófelhő, skála, nyílt szöveg, rangsorolás ─────────
+const POLL_NAME = { cloud: 'Szófelhő', scale: 'Skála', open: 'Nyílt kérdés', rank: 'Rangsorolás' };
+function renderPoll() {
+  const box = $('#poll'); const p = state?.poll;
+  if (!p || $('#main').hidden) { box.hidden = true; pollSig = ''; return; }
+  const answered = me?.pollAnswer?.launch === p.id || pollSent === p.id;
+  const sig = JSON.stringify([p.id, p.open, answered]);
+  if (sig === pollSig) return;
+  pollSig = sig;
+  let body = '';
+  if (answered) body = '<p class="banner">Köszönjük, a válaszod megérkezett.</p>' + (p.open ? '<p class="muted">Várjuk a többieket – az eredményt az oktató mutatja meg.</p>' : '');
+  else if (!p.open) body = '<p class="muted">Ez a kérdés lezárult.</p>';
+  else if (p.kind === 'cloud') {
+    body = `<p class="muted small">Legfeljebb 3 szó, egyenként legfeljebb 24 karakter.</p><form class="stack" data-f="cloud"><div class="words">${[0, 1, 2].map((i) => `<input type="text" maxlength="24" autocomplete="off" aria-label="${i + 1}. szó" placeholder="${i + 1}. szó">`).join('')}</div><button class="btn primary big" type="submit">Küldés</button></form>`;
+  } else if (p.kind === 'scale') {
+    const n = p.config?.max || 5;
+    body = `<div class="scale" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<button type="button" data-v="${i + 1}" aria-label="${i + 1}">${i + 1}</button>`).join('')}</div><div class="ends muted small"><span>${esc(p.config?.low || '')}</span><span>${esc(p.config?.high || '')}</span></div>`;
+  } else if (p.kind === 'open') {
+    body = `<form class="stack" data-f="open"><textarea maxlength="250" placeholder="Írd le röviden – névtelenül jut el az oktatóhoz." aria-label="Válaszod"></textarea><span class="muted small num" data-c>0 / 250</span><button class="btn primary big" type="submit">Küldés</button></form>`;
+  } else if (p.kind === 'rank') {
+    const items = p.config?.items || [];
+    if (rankDraft?.id !== p.id) rankDraft = { id: p.id, order: items.map((_, i) => i) };
+    body = `<p class="muted small">Told sorba a legfontosabbtól a legkevésbé fontosig.</p><ol class="rank">${rankDraft.order.map((ix, pos) => `<li><b>${pos + 1}.</b><span>${esc(items[ix])}</span><button type="button" class="btn" data-mv="-1" data-pos="${pos}" aria-label="Feljebb" ${pos === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn" data-mv="1" data-pos="${pos}" aria-label="Lejjebb" ${pos === items.length - 1 ? 'disabled' : ''}>▼</button></li>`).join('')}</ol><button class="btn primary big" type="button" data-send-rank>Küldés</button>`;
+  }
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="chip">${POLL_NAME[p.kind] || 'Kérdés'}</span></div><h2>${esc(p.body)}</h2>${body}`;
+  box.hidden = false;
+}
+
+async function sendPoll(val) {
+  const p = state?.poll; if (!p) return;
+  const btns = $$('#poll button'); btns.forEach((b) => { b.disabled = true; });
+  const r = await rpc('cs_poll_answer', { p_code: code, p_device: device, p_run: run, p_launch: p.id, p_val: val });
+  if (r.error === 'closed') return closed();
+  if (!r.ok) {
+    toast(r.message, true);
+    if (r.error === 'late' || r.error === 'dup') pollSent = r.error === 'dup' ? p.id : pollSent;
+    pollSig = ''; renderPoll(); loops[0]?.now(); return;
+  }
+  pollSent = p.id; navigator.vibrate?.(15);
+  pollSig = ''; renderPoll(); toast('Válasz elküldve.');
+}
+
+$('#poll').addEventListener('click', (e) => {
+  const sc = e.target.closest('.scale button[data-v]');
+  if (sc) return sendPoll(Number(sc.dataset.v));
+  const mv = e.target.closest('button[data-mv]');
+  if (mv && rankDraft) {
+    const pos = Number(mv.dataset.pos); const to = pos + Number(mv.dataset.mv); const o = rankDraft.order;
+    if (to < 0 || to >= o.length) return;
+    [o[pos], o[to]] = [o[to], o[pos]];
+    pollSig = ''; renderPoll(); return;
+  }
+  if (e.target.closest('[data-send-rank]') && rankDraft) sendPoll(rankDraft.order);
+});
+$('#poll').addEventListener('input', (e) => {
+  const t = e.target.closest('textarea'); const c = $('#poll [data-c]');
+  if (t && c) c.textContent = `${t.value.length} / 250`;
+});
+$('#poll').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.dataset.f;
+  if (f === 'cloud') {
+    const w = $$('#poll input').map((i) => i.value.trim()).filter(Boolean);
+    if (!w.length) { toast('Írj be legalább egy szót.', true); return; }
+    sendPoll(w);
+  } else if (f === 'open') {
+    const t = $('#poll textarea').value.trim();
+    if (!t) { toast('Írd be a válaszod.', true); return; }
+    sendPoll(t);
+  }
+});
+
 $('#q').addEventListener('input', () => { $('#q-count').textContent = `${$('#q').value.length} / 200`; });
 $('#q-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -176,7 +251,7 @@ $('#q-form').addEventListener('submit', async (e) => {
 
 setInterval(() => {
   if ($('#main').hidden) return;
-  renderSignals(); renderQuiz();
+  renderSignals(); renderQuiz(); renderPoll();
   const wait = Math.ceil((cooldownUntil - Date.now()) / 1000);
   if (cooldownUntil) {
     $('#q-send').disabled = wait > 0;

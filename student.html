@@ -37,6 +37,16 @@
     @media (min-width: 600px) { .answers { grid-template-columns: 1fr 1fr; } } /* fektetett telefon, tablet, laptop */
     .ans.a0 { background: #3566b8; } .ans.a1 { background: #96660a; } .ans.a2 { background: #566f27; } .ans.a3 { background: #a43b26; } .ans.a4 { background: #655591; }
     .quizcard { border: 2px solid var(--accent); }
+    #poll .scale { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 8px; }
+    #poll .scale button { min-height: 56px; font: 800 1.3rem var(--font-body); border-radius: 14px; border: 2px solid var(--accent); background: transparent; color: inherit; cursor: pointer; }
+    #poll .scale button:active { background: var(--accent); color: #fff; }
+    #poll .ends { display: flex; justify-content: space-between; gap: 8px; }
+    #poll .words { display: grid; gap: 8px; }
+    #poll input[type=text] { width: 100%; }
+    #poll .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    #poll .rank li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, rgba(128, 128, 128, .4)); border-radius: 12px; }
+    #poll .rank li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #poll .rank button { min-width: 44px; min-height: 44px; }
     .join input { text-transform: uppercase; font-weight: 700; font-size: 1.7rem; letter-spacing: .2em; text-align: center; width: 100%; }
   </style>
 </head>
@@ -67,6 +77,7 @@
       <div><h1 id="title"></h1><p class="muted small">Névtelenül jelzel. A jelzés <span id="ttl-text">120</span> másodpercig érvényes.</p></div>
       <p class="chip warn" id="offline" hidden>Nincs kapcsolat – újrapróbálom…</p>
       <section class="card stack quizcard" id="quiz" hidden aria-live="polite"></section>
+      <section class="card stack quizcard" id="poll" hidden aria-live="polite"></section>
       <section class="card stack" id="signals" aria-label="Jelzések"></section>
       <section class="card stack">
         <h2><label for="q">Kérdésed van?</label></h2>

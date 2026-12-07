@@ -64,6 +64,7 @@
             <button class="btn primary" id="float" type="button" hidden>Lebegő widget megnyitása</button>
             <a class="btn" id="open-screen" target="_blank" rel="noopener">Vászon megnyitása ↗</a>
             <button class="btn" id="copy-link" type="button">Hallgatói link másolása</button>
+            <button class="btn" id="copy-join" type="button" title="Kész szöveg chatbe, e-mailbe vagy a videókonferencia üzenetei közé">Csatlakozási szöveg másolása</button>
             <button class="btn" id="toggle-qr" type="button" aria-expanded="false">QR itt</button>
           </div>
           <p class="small" id="float-note" role="status" hidden></p>
@@ -79,9 +80,14 @@
           <div class="stack" id="questions" aria-live="polite"></div>
         </section>
         <section class="card stack" id="active-quiz" hidden></section>
+        <section class="card stack" id="active-poll" hidden></section>
         <section class="card">
           <header><h2>Kvízkérdések</h2></header>
           <div id="quizzes"></div>
+        </section>
+        <section class="card">
+          <header><h2>Szófelhő, skála, nyílt kérdés, rangsor</h2></header>
+          <div id="polls"></div>
         </section>
       </div>
     </div>

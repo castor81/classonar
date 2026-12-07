@@ -1,4 +1,4 @@
-import { $, esc, LETTERS, mountBrand, rpc, store, codeFromPath, url, qrSvg, toast, poll, renderAxes, renderBanner, optionBars, syncClock, secondsLeft, clock } from './common.js';
+import { $, esc, LETTERS, mountBrand, rpc, store, codeFromPath, url, qrSvg, toast, poll, renderAxes, renderBanner, optionBars, pollResultHtml, POLL_KIND, syncClock, secondsLeft, clock } from './common.js';
 import { bindFloatButton, canFloat } from './float.js';
 import { startTour } from './tour.js';
 import { mountThemeSwitch } from './common.js';
@@ -108,6 +108,16 @@ function render() {
     tick();
   } else sigs['active-quiz'] = '';
 
+  const pl = state.poll; const abox = $('#active-poll');
+  abox.hidden = !pl;
+  if (pl) {
+    paint(abox, `<header><h2>${pl.open ? 'Futó kérdés' : 'Lezárt kérdés'} · ${esc(POLL_KIND[pl.kind] || '')}</h2><span class="chip">${esc(pl.result?.n ?? 0)} / ${esc(state.connected)} válasz</span></header><p><strong>${esc(pl.body)}</strong></p>${pollResultHtml(pl, { admin: true })}<div class="row">${pl.open ? '<button type="button" class="btn" data-act="close_poll">Lezárás most</button>' : ''}<button type="button" class="btn${pl.open ? '' : ' primary'}" data-act="close_poll_next">Tovább</button></div>${pl.kind === 'open' && state.moderate ? '<p class="muted small">Moderált munkamenet: a válaszok csak jóváhagyás után látszanak a vásznon.</p>' : ''}`);
+  } else sigs['active-poll'] = '';
+  const pollRunning = !!pl && pl.open;
+  paint($('#polls'), (state.polls || []).length
+    ? (pollRunning ? '<p class="muted small">Új kérdés a futó kérdés lezárása után indítható.</p>' : '') + state.polls.map((z, i) => `<div class="quizitem"><div><strong>${i + 1}. ${esc(z.body)}</strong><br><span class="muted small">${esc(POLL_KIND[z.kind])}${z.kind === 'scale' ? ` · 1–${z.config?.max || 5}` : ''}${z.kind === 'rank' ? ` · ${z.config?.items?.length || 0} elem` : ''}${z.used ? ' · már elindítva ezen az órán' : ''}</span></div><button type="button" class="btn sm" data-start-poll="${esc(z.id)}"${running || pollRunning ? ' disabled' : ''}>Indítás</button></div>`).join('')
+    : '<p class="muted">Ehhez a munkamenethez még nincs ilyen kérdés. A szerkesztőben vehető fel.</p>');
+
   paint($('#quizzes'), state.quizzes.length
     ? (running ? '<p class="muted small">Új kérdés a futó kvíz lezárása után indítható.</p>' : '') + state.quizzes.map((z, i) => `<div class="quizitem"><div><strong>${i + 1}. ${esc(z.body)}</strong><br><span class="muted small">${z.options.length} válasz · ${z.duration / 60} perc${z.correct === null ? ' · nincs helyes válasz' : ` · helyes: ${LETTERS[z.correct]}`}${z.used ? ' · már elindítva ezen az órán' : ''}</span></div><button type="button" class="btn sm" data-start="${esc(z.id)}"${running ? ' disabled' : ''}>Indítás</button></div>`).join('')
     : '<p class="muted">Ehhez a munkamenethez még nincs kvízkérdés. A szerkesztőben vehető fel.</p>');
@@ -136,6 +146,10 @@ $('#panel').addEventListener('click', (e) => {
   if (b.dataset.answer) { b.disabled = true; act('answer_question', { id: Number(b.dataset.answer) }); }
   else if (b.dataset.show) { b.disabled = true; act('show_question', { id: Number(b.dataset.show), on: b.dataset.on === '1' }); }
   else if (b.dataset.start) { b.disabled = true; sigs.quizzes = ''; act('start_quiz', { quiz: b.dataset.start }); }
+  else if (b.dataset.startPoll) { b.disabled = true; sigs.polls = ''; act('start_poll', { poll: b.dataset.startPoll }); }
+  else if (b.dataset.plWord) { b.disabled = true; act(b.dataset.plWord === 'hide' ? 'poll_hide_word' : 'poll_show_word', { k: b.dataset.k }); }
+  else if (b.dataset.plAct) { b.disabled = true; act(b.dataset.plAct, { id: Number(b.dataset.id) }); }
+  else if (b.dataset.act === 'close_poll_next') { b.disabled = true; act('next'); }
   else if (b.dataset.act) { b.disabled = true; act(b.dataset.act); }
 });
 $('#show-qr').addEventListener('change', (e) => act('show_qr', { on: e.target.checked }));
@@ -146,6 +160,11 @@ $('#end-run').addEventListener('click', async () => {
 $('#copy-link').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(url(`/s/${code}`)); toast('Link a vágólapon.'); }
   catch { toast(url(`/s/${code}`)); }
+});
+$('#copy-join').addEventListener('click', async () => {
+  const text = `Csatlakozz a CLASSonar visszajelzéshez: ${url(`/s/${code}`)}\nKód: ${code} (névtelen, nem kell regisztráció)`;
+  try { await navigator.clipboard.writeText(text); toast('Csatlakozási szöveg a vágólapon.'); }
+  catch { toast(text); }
 });
 $('#toggle-qr').addEventListener('click', (e) => {
   const box = $('#qr-box'); box.hidden = !box.hidden;

@@ -46,6 +46,10 @@
     #v-question { justify-content: center; align-items: center; text-align: center; border: 2px solid var(--accent); }
     #q-body { font-family: var(--font-head); font-weight: 700; font-size: 25px; line-height: 1.2; overflow-wrap: anywhere; }
     #q-body.long { font-size: 19px; }
+    #v-poll h2 { font-size: 17px; overflow-wrap: anywhere; max-height: 3.4em; overflow: hidden; }
+    #v-poll .pl-box { flex: 1; min-height: 0; overflow: hidden; font-size: 13px; }
+    #v-poll .pl-scale { height: 100px; }
+    #v-poll .pl-open { max-height: 150px; }
     #v-quiz h2 { font-size: 18px; overflow-wrap: anywhere; max-height: 3.45em; overflow: hidden; }
     #v-quiz .opts { gap: 4px; font-size: 13px; flex: 1; min-height: 0; justify-content: center; }
     #v-quiz .opt { padding: 2px 8px; min-height: 0; }
@@ -67,6 +71,10 @@
       <div><h2 id="qr-title">Csatlakozz!</h2><p class="small" id="qr-url"></p><span class="code" id="qr-code"></span><p class="muted small">Nem kell név, sem PIN.</p></div>
     </section>
     <section class="view" id="v-signals" hidden><div class="axes" id="axes"></div><div class="banner" id="banner" role="status"></div></section>
+    <section class="view pane" id="v-poll" hidden aria-live="polite">
+      <div class="row" style="justify-content:space-between;font-size:12px"><span class="chip" id="poll-kind"></span><span class="chip" id="poll-n"></span></div>
+      <h2 id="poll-body"></h2><div id="poll-res" class="pl-box"></div>
+    </section>
     <section class="view pane" id="v-question" hidden aria-live="polite"><span class="chip" id="q-who"></span><p id="q-body"></p><span class="muted small" id="q-more"></span></section>
     <section class="view pane" id="v-quiz" hidden>
       <div class="row" style="justify-content:space-between;font-size:12px"><span class="chip" id="quiz-answered"></span><span class="chip num" id="quiz-time"></span></div>

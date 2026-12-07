@@ -204,3 +204,5 @@ button.pl-word { cursor: pointer; }
 .pl-bar { height: 10px; border-radius: 5px; background: rgba(128, 128, 128, .25); overflow: hidden; }
 .pl-bar i { display: block; height: 100%; background: var(--accent, #c9a465); }
 .pl-name { min-width: 0; overflow-wrap: anywhere; }
+
+details > summary { padding-block: 6px; cursor: pointer; }

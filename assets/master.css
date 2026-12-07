@@ -114,13 +114,13 @@
 table { border-collapse: collapse; width: 100%; font-size: .86rem; }
 th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: .76rem; color: var(--ink-2); font-weight: 700; white-space: nowrap; }
-th button { all: unset; cursor: pointer; } th button:focus-visible { outline: 2px solid #ffd36b; }
+th button { all: unset; cursor: pointer; padding: 7px 2px; } th button:focus-visible { outline: 2px solid #ffd36b; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr:hover { background: var(--inset); }
 .meter { display: inline-flex; align-items: center; gap: 8px; }
 .meter i { width: 80px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .meter b { display: block; height: 100%; background: var(--chart); border-radius: 4px; }
-.datatable summary { cursor: pointer; font-size: .8rem; color: var(--ink-3); margin-top: 8px; }
+.datatable summary { padding: 6px 0; cursor: pointer; font-size: .8rem; color: var(--ink-3); margin-top: 8px; }
 .datatable .scroll { max-height: 240px; overflow: auto; }
 
 .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }

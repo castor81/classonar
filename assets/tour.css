@@ -10,7 +10,10 @@ html[data-theme="light"] .tour-tip { background: #fffdf4; color: #262a3d; border
 .tour-tip .tour-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .tour-tip button { font: 600 .78rem var(--font-body); min-height: 34px; padding: .3rem .8rem; border-radius: 10px; border: 1px solid rgba(255, 224, 150, .4); background: rgba(255, 246, 218, .1); color: inherit; cursor: pointer; }
 html[data-theme="light"] .tour-tip button { border-color: rgba(38, 42, 61, .3); background: rgba(38, 42, 61, .06); }
-.tour-tip button.primary { background: linear-gradient(180deg, #996f0c, #6f4f08); color: #fff; border-color: rgba(255, 224, 150, .45); }
+.tour-tip button:hover { border-color: #ffd36b; }
+html[data-theme="light"] .tour-tip button:hover { border-color: #7a560a; background: rgba(38, 42, 61, .12); }
+.tour-tip button.primary, html[data-theme="light"] .tour-tip button.primary { background: linear-gradient(180deg, #996f0c, #6f4f08); color: #fff; border-color: rgba(255, 224, 150, .45); }
+.tour-tip button.primary:hover, html[data-theme="light"] .tour-tip button.primary:hover { background: linear-gradient(180deg, #996f0c, #6f4f08); filter: brightness(1.15); color: #fff; }
 .tour-tip button:focus-visible { outline: 3px solid #ffd36b; outline-offset: 2px; }
-.tour-tip button.skip { border-color: transparent; background: transparent; text-decoration: underline; opacity: .8; }
+.tour-tip button.skip, html[data-theme="light"] .tour-tip button.skip { border-color: transparent; background: transparent; text-decoration: underline; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }

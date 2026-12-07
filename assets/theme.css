@@ -20,7 +20,9 @@ html[data-theme="light"] {
 html[data-theme="light"] body::before { opacity: .42; }
 html[data-theme="light"]::after { opacity: .28; }
 html[data-theme="light"] body::after { background: var(--khaki); opacity: .12; }
-html[data-theme="light"] .btn:hover:not(:disabled) { background: rgba(255, 253, 244, .95); }
+html[data-theme="light"] .btn:not(.primary):not(.danger):hover:not(:disabled) { background: rgba(255, 253, 244, .95); }
+html[data-theme="light"] .btn.danger:hover:not(:disabled) { background: var(--alert-bg); border-color: var(--alert); }
+html[data-theme="light"] .btn.primary:hover:not(:disabled) { background: var(--accent-grad); filter: brightness(1.08); color: #fff; }
 html[data-theme="light"] .btn.primary, html[data-theme="light"] .plus { border-color: rgba(60, 40, 0, .35); }
 html[data-theme="light"] .chip { background: rgba(255, 253, 244, .7); }
 html[data-theme="light"] .chip.live { background: var(--ok-bg); } html[data-theme="light"] .chip.off { background: var(--track); }
@@ -47,7 +49,7 @@ html[data-theme="light"] .banner.l1 { background: #f0bd45; }
 html[data-theme="light"] .tile { background: var(--glass); }
 html[data-theme="light"] table th { background: rgba(255, 253, 244, .9); }
 /* téma-kapcsoló */
-.switch { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font: 600 .72rem var(--font-body); }
+.switch { all: unset; box-sizing: border-box; min-height: 32px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font: 600 .72rem var(--font-body); }
 .switch .knob { position: relative; width: 44px; height: 24px; border-radius: 99px; background: var(--track); border: 1px solid var(--line-2); flex: none; transition: background .2s; }
 .switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); transition: transform .2s; }
 .switch[aria-checked="true"] .knob::after { transform: translateX(20px); }

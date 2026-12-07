@@ -110,8 +110,22 @@ const startOfDay = (d) => (d ? new Date(`${d}T00:00:00`).toISOString() : null);
 
 async function loadEditors() {
   const r = await call('cs_editors_list'); if (!r.ok) return false;
-  editors = r.editors; renderEditors(); return true;
+  editors = r.editors; renderEditors(); loadAudit(); return true;
 }
+const AUDIT = { login: 'Belépés', project_create: 'Alprojekt létrehozva', project_save: 'Alprojekt mentve', project_duplicate: 'Alprojekt másolva', project_archive: 'Alprojekt archiválva', project_restore: 'Alprojekt visszaállítva', project_delete: 'Alprojekt törölve', quizzes_save: 'Kvízkérdések mentve', polls_save: 'Kérdések mentve', purge_runs: 'Órák összesítései törölve', retention: 'Megőrzési törlés', editor_create: 'Szerkesztő létrehozva', editor_save: 'Szerkesztő módosítva', editor_reset: 'Jelszó visszaállítva', editor_extend: 'Hozzáférés hosszabbítva', editor_unlimit: 'Hozzáférés korlátlan', editor_disable: 'Szerkesztő letiltva', editor_enable: 'Szerkesztő engedélyezve', editor_logout: 'Szerkesztő kiléptetve', editor_delete: 'Szerkesztő törölve' };
+async function loadAudit() {
+  const r = await call('cs_audit_list', { p_limit: 200 }); if (!r.ok) return;
+  $('#audit-rows').innerHTML = r.items.length ? r.items.map((x) => `<tr><td>${esc(dateTime(x.at))}</td><td>${esc(x.role === 'master' ? 'master' : x.role === 'editor' ? 'szerkesztő' : x.role)}</td><td>${esc(x.actor || '–')}</td><td>${esc(AUDIT[x.action] || x.action)}</td><td>${esc(x.detail || '')}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Még nincs bejegyzés.</td></tr>';
+}
+$('#ret-run').addEventListener('click', async (e) => {
+  const days = Number($('#ret-days').value);
+  if (!window.confirm(`Törlöd az összes ${days} napnál régebben lezárt órát és összesítését? Ez nem vonható vissza.`)) return;
+  e.target.disabled = true;
+  const r = await call('cs_retention_run', { p_days: days });
+  e.target.disabled = false;
+  if (!r.ok) { toast(r.message || 'A törlés nem sikerült.', true); return; }
+  toast(`${r.deleted} óra törölve.`); loadAudit();
+});
 function renderEditors() {
   const f = $('#e-filter').value; const list = editors.filter((e) => !f || e.status === f);
   $('#editors').innerHTML = list.length ? list.map((e) => { const [cls, label] = STATUS[e.status];

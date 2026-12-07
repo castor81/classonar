@@ -82,7 +82,7 @@ function render() {
   const st = $('#status'); st.hidden = false;
   st.className = `chip ${state.run ? 'live' : 'off'}`;
   st.textContent = state.run ? 'Óra folyamatban' : 'Nincs futó óra';
-  $('#counts').textContent = `${state.connected} csatlakozva · összesen ${state.joined}`;
+  const md = state.modes; $('#counts').textContent = `${state.connected} csatlakozva · összesen ${state.joined}` + (md && (md.room || md.remote) ? ` · teremben ${md.room}, távol ${md.remote}${md.unset ? `, nincs jelölve ${md.unset}` : ''}` : '');
   renderAxes($('#axes'), state.axes, state.th, state.low);
   renderBanner($('#banner'), state.top, state.low, state.th);
   $('#thresholds').textContent = `Sárga ${state.warn}%, piros ${state.alert}% a csatlakozottakhoz képest, legalább ${state.th?.min ?? 3} csatlakozott hallgatótól; egy jelzés ${state.ttl} mp-ig él.`;

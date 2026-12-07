@@ -102,6 +102,12 @@
         </div>
         <p class="muted small">A szerkesztők az Áttekintés, Alprojektek és Órák menüt érik el, és kizárólag a saját alprojektjeiket látják. Az első belépéskor jelszót kell cserélniük.</p>
         <div class="stack" id="editors"></div>
+        <section class="card stack" id="audit-card" data-master-only>
+          <header><h2>Műveleti napló és adatmegőrzés</h2></header>
+          <p class="muted small">A napló az utolsó 400 napot őrzi: ki mikor lépett be, mit hozott létre, mentett, archivált vagy törölt. Jelszavak és hallgatói válaszok nem kerülnek bele.</p>
+          <div class="row"><label class="field" style="max-width:240px">Régi órák törlése – megőrzési idő (nap)<input id="ret-days" type="number" min="30" max="3650" value="730"></label><button class="btn danger" id="ret-run" type="button">Régebbi órák törlése</button></div>
+          <div class="scroll"><table class="tbl"><thead><tr><th>Időpont</th><th>Szerep</th><th>Felhasználó</th><th>Művelet</th><th>Részlet</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
+        </section>
       </section>
 
       <footer class="foot" data-version></footer>

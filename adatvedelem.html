@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#262A3D">
+  <title>CLASSonar – Adatkezelési tájékoztató</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/cs.css">
+  <style>
+    .page, .appbar { max-width: 760px; }
+    .appbar { width: calc(100% - 24px); }
+    .card { padding: 20px; }
+    h2 { margin-top: 6px; }
+    ul { padding-left: 1.2em; display: grid; gap: 6px; }
+    table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+    th, td { text-align: left; padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  </style>
+</head>
+<body>
+  <header class="appbar"><span class="brand" data-brand></span></header>
+  <main class="page">
+    <section class="card stack">
+      <h1>Adatkezelési tájékoztató</h1>
+      <p class="muted">CLASSonar – névtelen, valós idejű órai visszajelző rendszer. Utolsó módosítás: 2026. 12. 07. (v0.11).</p>
+
+      <h2>Röviden</h2>
+      <ul>
+        <li>A hallgatóktól <strong>nem kérünk nevet, e-mail-címet vagy bejelentkezést</strong>; a visszajelzés névtelen.</li>
+        <li>Az óra alatt a jelzések, a kérdések és az egyéni válaszok csak a futó órához tartoznak, és <strong>az óra lezárásakor törlődnek</strong>.</li>
+        <li>Az elemzéshez csak összesített számok maradnak meg (például hányan jeleztek, hány válasz érkezett, a szófelhő szavai). Egyedi, szöveges válasz az összesítésben nincs.</li>
+      </ul>
+
+      <h2>Mit kezelünk, és meddig?</h2>
+      <table>
+        <thead><tr><th>Adat</th><th>Mire való</th><th>Meddig</th></tr></thead>
+        <tbody>
+          <tr><td>Eszközazonosító lenyomata (hash), a hallgató sorszáma</td><td>Hogy egy eszköz egyszer válaszolhasson, és a jelzések ne duplázódjanak. A lenyomatból az eszköz vagy a személy nem azonosítható.</td><td>Az óra lezárásáig</td></tr>
+          <tr><td>Jelzések (tempó, terminológia, módszertan), terem/távoli jelölés</td><td>Az élő kép és a küszöbjavaslatok megjelenítése.</td><td>Az óra lezárásáig; utána csak összesített darabszám</td></tr>
+          <tr><td>Hallgatói kérdések (legfeljebb 200 karakter)</td><td>Az oktató megválaszolhassa.</td><td>Az óra lezárásáig; az összesítésben csak a darabszám</td></tr>
+          <tr><td>Kvíz-, szófelhő-, skála-, nyílt és rangsorolási válaszok</td><td>Az eredmény megjelenítése az órán.</td><td>Az óra lezárásáig; utána összesített eredmény (a nyílt szövegek nem maradnak meg)</td></tr>
+          <tr><td>Óra-összesítések (darabszámok, átlagok, szófelhő-szavak)</td><td>Az oktatás fejlesztése, az Órák elemzése.</td><td>Az alprojekt szerkesztője vagy a rendszergazda bármikor törölheti; a rendszergazda adatmegőrzési időt is alkalmazhat</td></tr>
+          <tr><td>IP-cím alapú számlálók</td><td>Visszaélés és túlterhelés elleni korlátozás (belépési próbálkozások, csatlakozás).</td><td>Rövid ideig, a szolgáltatás működéséhez szükséges mértékben</td></tr>
+          <tr><td>Szerkesztők és oktatók: név, e-mail-cím, felhasználónév, belépési idők, műveleti napló</td><td>Hozzáférés-kezelés és ellenőrizhetőség. A naplóban jelszó és hallgatói válasz nincs.</td><td>A hozzáférés időtartama alatt; a napló legfeljebb 400 napig</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Böngészőben tárolt adatok</h2>
+      <p>A hallgatói oldal az eszközön tárolja az eszközazonosítót, az aktuális óra azonosítóját és a kényelmi beállításokat (nagyobb betűméret, terem/távoli jelölés). Az oktatói és szerkesztői felület a bejelentkezési jegyet tárolja. Követő vagy hirdetési sütit nem használunk.</p>
+
+      <h2>Tárhely és feldolgozók</h2>
+      <p>A szolgáltatás a Vercel (futtatás) és a Supabase (adatbázis) infrastruktúráján fut. A szerkesztői hozzáférések értesítő e-mailje az intézmény levelezési rendszerén keresztül megy ki.</p>
+
+      <h2>Jogaid</h2>
+      <p>Mivel a hallgatói válaszok névtelenek és az óra végén törlődnek, egy konkrét személyhez nem köthetők. A szerkesztők és oktatók adataival kapcsolatos kéréseiddel (tájékoztatás, helyesbítés, törlés) fordulj a rendszer üzemeltetőjéhez: NKE HHK Katonai Távoktatási és Vizsgaközpont.</p>
+
+      <p class="muted small">Tervezet: az adatkezelő hivatalos megnevezését, az adatvédelmi tisztviselő elérhetőségét és a jogalapot az intézmény adatvédelmi felelősével kell véglegesíteni.</p>
+    </section>
+  </main>
+  <footer class="foot" data-version></footer>
+  <script type="module" src="/assets/privacy.js"></script>
+</body>
+</html>

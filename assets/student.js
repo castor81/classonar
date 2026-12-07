@@ -15,6 +15,7 @@ let sent = null;        // itt elküldött kvízválasz (a következő ping még
 let missed = null;      // kvíz, amelyre a szerver már nem fogad választ
 let loops = [];
 let pollSig = '';
+let modeSet = false;
 let pollSent = null;    // itt elküldött kérdés azonosítója
 let rankDraft = null;   // {id, order:[..]}
 
@@ -30,7 +31,7 @@ $('#rejoin').addEventListener('click', () => join());
 
 function closed() {
   loops.forEach((l) => l.stop()); loops = [];
-  signals = [{}, {}, {}]; me = null; quizSig = ''; sent = null; missed = null; pollSig = ''; pollSent = null; rankDraft = null;
+  signals = [{}, {}, {}]; me = null; quizSig = ''; sent = null; missed = null; pollSig = ''; pollSent = null; rankDraft = null; modeSet = false;
   answerMode(false);
   $('#who').hidden = true;
   show('closed');
@@ -64,6 +65,7 @@ async function ping() {
   if (r.error === 'closed') return closed();
   if (!r.ok) return;
   me = r;
+  if (r.mode && !modeSet) { modeSet = true; setModeUi(r.mode); } else if (!modeSet) { const saved = store.get(`cs_mode_${code}`); if (saved) { modeSet = true; setModeUi(saved); rpc('cs_set_mode', { p_code: code, p_device: device, p_run: run, p_mode: saved }); } }
   $('#who').textContent = `Hallgató ${r.num}`; $('#who').hidden = false;
   const now = Date.now();
   signals = [0, 1, 2].map((i) => (r.signals[i] ? { value: r.signals[i].value, until: now + r.signals[i].left * 1000 } : signals[i].value === 0 && signals[i].until > now ? signals[i] : {}));
@@ -162,6 +164,20 @@ $('#quiz').addEventListener('click', async (e) => {
   renderQuiz();
   toast('Válasz elküldve.');
 });
+
+// terem / távoli jelölés
+function setModeUi(m) { $$('#mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m))); }
+$('#mode').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-m]'); if (!b) return;
+  setModeUi(b.dataset.m); modeSet = true; store.set(`cs_mode_${code}`, b.dataset.m);
+  const r = await rpc('cs_set_mode', { p_code: code, p_device: device, p_run: run, p_mode: b.dataset.m });
+  if (r.error === 'closed') return closed();
+  if (!r.ok) toast(r.message, true);
+});
+// nagyobb betűméret (az eszközön megjegyzett beállítás)
+const big = store.get('cs_bigtext') === true;
+document.documentElement.classList.toggle('big', big); $('#bigtext').setAttribute('aria-pressed', String(big));
+$('#bigtext').addEventListener('click', () => { const on = !document.documentElement.classList.contains('big'); document.documentElement.classList.toggle('big', on); $('#bigtext').setAttribute('aria-pressed', String(on)); store.set('cs_bigtext', on); });
 
 // ───────── új kérdéstípusok: szófelhő, skála, nyílt szöveg, rangsorolás ─────────
 const POLL_NAME = { cloud: 'Szófelhő', scale: 'Skála', open: 'Nyílt kérdés', rank: 'Rangsorolás' };

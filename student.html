@@ -47,12 +47,16 @@
     #poll .rank li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, rgba(128, 128, 128, .4)); border-radius: 12px; }
     #poll .rank li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     #poll .rank button { min-width: 44px; min-height: 44px; }
+    html.big { font-size: 118%; }
+    html.big .ans { font-size: 1.2rem; }
+    #bigtext { margin-left: auto; margin-right: 8px; }
     .join input { text-transform: uppercase; font-weight: 700; font-size: 1.7rem; letter-spacing: .2em; text-align: center; width: 100%; }
   </style>
 </head>
 <body>
   <header class="appbar">
     <span class="brand" data-brand></span>
+    <button type="button" class="btn sm" id="bigtext" aria-pressed="false" title="Nagyobb betűméret">A+</button>
     <span class="chip" id="who" hidden></span>
   </header>
   <main class="page">
@@ -79,6 +83,11 @@
       <section class="card stack quizcard" id="quiz" hidden aria-live="polite"></section>
       <section class="card stack quizcard" id="poll" hidden aria-live="polite"></section>
       <section class="card stack" id="signals" aria-label="Jelzések"></section>
+      <section class="card stack" aria-label="Hol vagy?">
+        <h3 id="mode-h">Hol veszel részt?</h3>
+        <div class="seg" role="group" aria-labelledby="mode-h" id="mode"><button type="button" data-m="room" aria-pressed="false">Teremben</button><button type="button" data-m="remote" aria-pressed="false">Távolról</button></div>
+        <p class="muted small">Csak az oktatónak segít látni, hányan vannak a teremben és hányan online; névtelen.</p>
+      </section>
       <section class="card stack">
         <h2><label for="q">Kérdésed van?</label></h2>
         <form id="q-form" class="stack">

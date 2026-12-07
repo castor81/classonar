@@ -1,5 +1,5 @@
 // CLASSonar – közös modul
-export const VERSION = 'v0.10 · 2026-12-07';
+export const VERSION = 'v0.11 · 2026-12-07';
 
 export const AXES = [
   { name: 'Tempó', neg: 'Túl lassú', pos: 'Túl gyors', negAct: 'Gyorsíts!', posAct: 'Lassíts!' },
@@ -23,7 +23,7 @@ export const wordmark = () => '<span class="wordmark">CLAS<b>S</b><i>onar</i></s
 
 export function mountBrand(variant = 'dark') {
   $$('[data-brand]').forEach((el) => { el.innerHTML = `${logo(variant)}${wordmark()}`; el.setAttribute('aria-label', 'CLASSonar'); });
-  $$('[data-version]').forEach((el) => { el.textContent = `CLASSonar ${VERSION}`; });
+  $$('[data-version]').forEach((el) => { el.textContent = `CLASSonar ${VERSION} · `; const a = document.createElement('a'); a.href = '/adatvedelem'; a.textContent = 'Adatkezelési tájékoztató'; el.append(a); });
 }
 
 const NET_ERROR = { ok: false, error: 'net', message: 'Nincs kapcsolat a szerverrel.' };

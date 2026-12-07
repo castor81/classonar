@@ -206,6 +206,15 @@ $('#save-polls').addEventListener('click', async (e) => {
   polls = r.polls || []; setPollsDirty(false); renderPolls(); toast('Kérdések mentve.');
 });
 
+$('#purge-runs').addEventListener('click', async (e) => {
+  if (!window.confirm('Törlöd ennek az alprojektnek az összes lezárt óráját és összesítését? Ez nem vonható vissza. A futó óra megmarad.')) return;
+  e.target.disabled = true;
+  const r = await call('cs_project_action', { p_id: project.id, p_action: 'purge_runs' });
+  e.target.disabled = false;
+  if (!r.ok) { toast(r.message || 'A törlés nem sikerült.', true); return; }
+  toast(`${r.deleted} óra törölve.`);
+});
+
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   const text = $(`#${b.dataset.copy}`).textContent;
   try { await navigator.clipboard.writeText(text); toast('A vágólapra másolva.'); } catch { toast(text); }

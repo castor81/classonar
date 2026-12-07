@@ -1,7 +1,7 @@
 # CLASSonar
 
 Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, módszertan), hallgatói kérdésekkel és kvízzel.
-**Verzió: v0.10 (2026-12-07)**
+**Verzió: v0.11 (2026-12-07)**
 
 ## Nézetek
 
@@ -25,7 +25,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Telepítés
 
-1. Adatbázis: a `supabase/migrations/` fájljainak futtatása sorrendben (`001_cs_init.sql` … `004_cs_v10.sql`). A v0.10 frontend a 004-es migrációt igényli.
+1. Adatbázis: a `supabase/migrations/` fájljainak futtatása sorrendben (`001_cs_init.sql` … `005_cs_v11.sql`). A v0.11 frontend az 005-ös migrációt igényli.
 2. Vercel környezeti változók: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. A kulcs nem kerül a repóba és a böngészőbe.
 3. Master fiók létrehozása vagy jelszócsere – a Supabase SQL Editorban, saját jelszóval (legalább 10 karakter):
 
@@ -76,6 +76,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 - **v0.9 (2026-12-07):** a belépőoldalról lekerült a gránátos animáció (civil felhasználók is használják), a belépőlap azonnal megnyílik; a mozgó háttérben a Magyar Honvédség címere helyett az NKE (Ludovika) logó mozog (`assets/pattern-nke.png`, a belépőn és az alkalmazás oldalain is). A belépőoldal mérete ~9,7 MB-ról ~18 KB-ra csökkent.
 - **v0.10 (2026-12-07):** új kérdéstípusok – szófelhő (max. 3 szó), skála (5 vagy 7 fokú), nyílt szöveg (moderált munkamenetben jóváhagyással), rangsorolás (átlagos helyezés); szerkesztő + oktatói indítás + vászon + hallgatói nézet; 8 kész magyar sablon (jégtörő, kilépőkártya, AAR, doktrína-átismétlés, döntési szempontok, oktatói visszajelzés, távoktatási konzultáció, rendezvény-visszajelzés); „Csatlakozási szöveg másolása” az oktatói panelen. Migráció: `004_cs_v10.sql`. A nyers válaszok az óra lezárásakor törlődnek, az összesítésben csak darabszámok és a szófelhő szavai maradnak.
+- **v0.11 (2026-12-07):** hibrid jelölés – a hallgató megadja, hogy teremben vagy távolról vesz részt (névtelen), az oktatói panel számolja; adatvédelmi csomag – nyilvános adatkezelési tájékoztató (`/adatvedelem`), alprojekt-szintű törlés a lezárt órák összesítéseiről, master által futtatható adatmegőrzési törlés, műveleti napló (belépések, létrehozás, mentés, archiválás, törlés; 400 nap, jelszó és hallgatói válasz nélkül); hozzáférhetőség – nagyobb betűméret gomb a hallgatói oldalon. Migráció: `005_cs_v11.sql`. Nincs benne: aszinkron mód (külön döntést igényel az adatmegőrzés miatt).
 - **v0.8 (2026-12-02):** szerkesztői jogosultság (master: „Szerkesztői jogok” menü – fiók létrehozása név/e-mail alapján, generált vagy egyedi felhasználónév és jelszó, érvényességi idő, hosszabbítás, letiltás, kvóta, e-mail kiküldés n8n webhookon át; a szerkesztő csak a saját alprojektjeit és azok adatait látja, első belépéskor jelszót cserél); sötét/világos téma kapcsoló; a vászon színpalettája projektenként állítható (előre elkészített és egyedi); kapcsolható „Mentor” (vezetett bemutató a kiemelt elemmel). Migráció: `supabase/migrations/003_cs_v08.sql`. E-mail: `api/mail.js` (env: `CS_MAIL_WEBHOOK_URL`, `CS_MAIL_WEBHOOK_SECRET`).
 - **v0.7 (2026-12-01):** válaszadó mód a hallgatói felületen futó kvízkérdésnél.
 - **v0.6 (2026-12-01):** kikapcsoló gomb a widgeten; PowerPointból indítható hivatkozás és indítóoldal.

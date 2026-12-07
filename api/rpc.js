@@ -5,7 +5,7 @@ const ALLOWED = new Set([
   'cs_login', 'cs_logout',
   'cs_join', 'cs_ping', 'cs_signal', 'cs_question', 'cs_quiz_answer',
   'cs_teacher_state', 'cs_teacher_action',
-  'cs_master_overview', 'cs_project_get', 'cs_project_save', 'cs_quizzes_save', 'cs_polls_save', 'cs_poll_answer', 'cs_project_action',
+  'cs_master_overview', 'cs_project_get', 'cs_project_save', 'cs_quizzes_save', 'cs_polls_save', 'cs_poll_answer', 'cs_set_mode', 'cs_audit_list', 'cs_retention_run', 'cs_project_action',
   'cs_analytics', 'cs_run_detail',
   'cs_me', 'cs_password_change', 'cs_prefs_save',
   'cs_editors_list', 'cs_editor_save', 'cs_editor_action',

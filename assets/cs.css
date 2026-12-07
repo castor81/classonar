@@ -58,9 +58,9 @@ body::before {
 }
 body::after {
   inset: -340px -160px;
-  background: var(--sand); opacity: .11;
-  -webkit-mask: url(/assets/pattern.png) 0 0 / 150px 333px repeat; mask: url(/assets/pattern.png) 0 0 / 150px 333px repeat;
-  animation: cs-flow 70s linear infinite;
+  background: #c9a465; opacity: .2;
+  -webkit-mask: url(/assets/pattern-nke.png) 0 0 / 360px 360px repeat; mask: url(/assets/pattern-nke.png) 0 0 / 360px 360px repeat;
+  animation: cs-flow 80s linear infinite;
 }
 html::after {
   inset: -30vmax;
@@ -72,7 +72,7 @@ html::after {
 }
 @keyframes cs-drift { 0% { transform: translate3d(-4%, -2%, 0) rotate(-7deg) scale(1); } 50% { transform: translate3d(3%, 3%, 0) rotate(5deg) scale(1.1); } 100% { transform: translate3d(5%, -3%, 0) rotate(11deg) scale(1.02); } }
 @keyframes cs-drift2 { 0% { transform: translate3d(7%, 4%, 0) scale(1.05); } 50% { transform: translate3d(-5%, -5%, 0) scale(.94); } 100% { transform: translate3d(-8%, 6%, 0) scale(1.12); } }
-@keyframes cs-flow { to { transform: translate3d(150px, -333px, 0); } }
+@keyframes cs-flow { to { transform: translate3d(360px, -360px, 0); } }
 /* telefonon nem animál (akkumulátor, kisebb teljesítmény) */
 @media (max-width: 700px) { body::before, body::after, html::after { animation: none; } }
 

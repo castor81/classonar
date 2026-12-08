@@ -85,7 +85,7 @@ const MASTER_STEPS = () => [
   { sel: '#projects', title: 'Alprojekt-kártyák', text: 'A „Szerkesztő” gombbal kvízkérdéseket, küszöbértékeket és a vászon színpalettáját állíthatod. Az archivált projekt visszaállítható, a végleges törlés nem.' },
   { sel: '[data-tab="orak"]', title: 'Órák', text: 'A megtartott órák idősora, jelzései, kérdései és kvízeredményei – CSV-ben is letölthetők.', before: () => { location.hash = 'orak'; } },
   { sel: '[data-tab="uzenetek"]', title: 'Üzenetek', text: isEditor() ? 'Itt írhatsz a rendszergazdának. Csak szöveges üzenet küldhető; a válasz ide érkezik, az olvasatlanokat a menüpont jelvénye mutatja.' : 'A szerkesztők üzenetei itt érkeznek, és innen válaszolhatsz nekik. Új üzenetről e-mailben is értesítést kapsz (az üzenet szövege nélkül).', before: () => { location.hash = 'uzenetek'; } },
-  { sel: '#theme-switch', title: 'Sötét / világos téma', text: 'A felület megjelenése átkapcsolható; a választásodat megjegyezzük.' },
+  { sel: '#theme-switch', title: 'Sötét / világos téma', text: 'A felület megjelenése átkapcsolható; a választásodat megjegyezzük.', before: () => setMore(true) },
 ];
 async function runTour(manual) {
   const prevHash = location.hash;
@@ -96,6 +96,14 @@ async function runTour(manual) {
   } });
 }
 $('#tour-btn').addEventListener('click', () => runTour(true));
+// mobilon / fekvő telefonon a másodlagos gombok (Mentor, Bemutató, Téma, Kilépés) a „Több” panelben vannak
+const side = $('.side'); const moreBtn = $('#more-btn');
+const setMore = (on) => { side.classList.toggle('more-open', on); moreBtn.setAttribute('aria-expanded', String(on)); };
+moreBtn.addEventListener('click', (e) => { e.stopPropagation(); setMore(!side.classList.contains('more-open')); });
+document.addEventListener('click', (e) => { if (side.classList.contains('more-open') && !e.target.closest('#nav-bottom')) setMore(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMore(false); });
+$('#nav-bottom').addEventListener('click', (e) => { if (e.target.closest('a, button') && !e.target.closest('#theme-switch')) setMore(false); });
+
 function maybeAutoTour() {
   const done = isEditor() ? me?.prefs?.tours?.includes('master') : store.get('cs_tour_master') === true;
   const on = isEditor() ? me?.prefs?.mentor !== false : false;

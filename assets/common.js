@@ -1,5 +1,5 @@
 // CLASSonar – közös modul
-export const VERSION = 'v0.12 · 2026-12-08';
+export const VERSION = 'v0.12.1 · 2026-12-08';
 
 export const AXES = [
   { name: 'Tempó', neg: 'Túl lassú', pos: 'Túl gyors', negAct: 'Gyorsíts!', posAct: 'Lassíts!' },

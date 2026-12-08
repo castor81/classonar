@@ -7,7 +7,7 @@ mountBrand();
 const session = store.get('cs_master');
 if (!session?.token) location.replace('/');
 
-let TABS = ['attekintes', 'alprojektek', 'orak', 'szerkesztok'];
+let TABS = ['attekintes', 'alprojektek', 'orak', 'uzenetek', 'szerkesztok'];
 let role = session?.role === 'editor' ? 'editor' : 'master';
 let me = null; let editors = []; let lastCred = null;
 const isEditor = () => role === 'editor';
@@ -39,7 +39,7 @@ mountThemeSwitch($('#nav-bottom'), { nav: true, onChange: (t) => { savePrefs({ t
 $('#nav-bottom').prepend($('#theme-switch'));
 
 function applyRole() {
-  TABS = isEditor() ? ['attekintes', 'alprojektek', 'orak'] : ['attekintes', 'alprojektek', 'orak', 'szerkesztok'];
+  TABS = isEditor() ? ['attekintes', 'alprojektek', 'orak', 'uzenetek'] : ['attekintes', 'alprojektek', 'orak', 'uzenetek', 'szerkesztok'];
   $$('[data-master-only]').forEach((el) => { el.hidden = isEditor(); });
   $('#today').textContent = `${isEditor() ? 'Szerkesztői felület · ' : ''}${new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'full' }).format(new Date())}`;
 }
@@ -84,6 +84,7 @@ const MASTER_STEPS = () => [
   { sel: '[data-tab="alprojektek"]', title: 'Alprojektek', text: 'Itt kezeled a projektjeidet: megnyitás szerkesztésre, oktatói panel, vászon, másolat, archiválás és törlés.', before: () => { location.hash = 'alprojektek'; } },
   { sel: '#projects', title: 'Alprojekt-kártyák', text: 'A „Szerkesztő” gombbal kvízkérdéseket, küszöbértékeket és a vászon színpalettáját állíthatod. Az archivált projekt visszaállítható, a végleges törlés nem.' },
   { sel: '[data-tab="orak"]', title: 'Órák', text: 'A megtartott órák idősora, jelzései, kérdései és kvízeredményei – CSV-ben is letölthetők.', before: () => { location.hash = 'orak'; } },
+  { sel: '[data-tab="uzenetek"]', title: 'Üzenetek', text: isEditor() ? 'Itt írhatsz a rendszergazdának. Csak szöveges üzenet küldhető; a válasz ide érkezik, az olvasatlanokat a menüpont jelvénye mutatja.' : 'A szerkesztők üzenetei itt érkeznek, és innen válaszolhatsz nekik. Új üzenetről e-mailben is értesítést kapsz (az üzenet szövege nélkül).', before: () => { location.hash = 'uzenetek'; } },
   { sel: '#theme-switch', title: 'Sötét / világos téma', text: 'A felület megjelenése átkapcsolható; a választásodat megjegyezzük.' },
 ];
 async function runTour(manual) {
@@ -112,7 +113,7 @@ async function loadEditors() {
   const r = await call('cs_editors_list'); if (!r.ok) return false;
   editors = r.editors; renderEditors(); loadAudit(); return true;
 }
-const AUDIT = { login: 'Belépés', project_create: 'Alprojekt létrehozva', project_save: 'Alprojekt mentve', project_duplicate: 'Alprojekt másolva', project_archive: 'Alprojekt archiválva', project_restore: 'Alprojekt visszaállítva', project_delete: 'Alprojekt törölve', quizzes_save: 'Kvízkérdések mentve', polls_save: 'Kérdések mentve', purge_runs: 'Órák összesítései törölve', retention: 'Megőrzési törlés', editor_create: 'Szerkesztő létrehozva', editor_save: 'Szerkesztő módosítva', editor_reset: 'Jelszó visszaállítva', editor_extend: 'Hozzáférés hosszabbítva', editor_unlimit: 'Hozzáférés korlátlan', editor_disable: 'Szerkesztő letiltva', editor_enable: 'Szerkesztő engedélyezve', editor_logout: 'Szerkesztő kiléptetve', editor_delete: 'Szerkesztő törölve' };
+const AUDIT = { login: 'Belépés', project_create: 'Alprojekt létrehozva', project_save: 'Alprojekt mentve', project_duplicate: 'Alprojekt másolva', project_archive: 'Alprojekt archiválva', project_restore: 'Alprojekt visszaállítva', project_delete: 'Alprojekt törölve', quizzes_save: 'Kvízkérdések mentve', polls_save: 'Kérdések mentve', purge_runs: 'Órák összesítései törölve', retention: 'Megőrzési törlés', editor_create: 'Szerkesztő létrehozva', editor_save: 'Szerkesztő módosítva', editor_reset: 'Jelszó visszaállítva', editor_extend: 'Hozzáférés hosszabbítva', editor_unlimit: 'Hozzáférés korlátlan', editor_disable: 'Szerkesztő letiltva', editor_enable: 'Szerkesztő engedélyezve', editor_logout: 'Szerkesztő kiléptetve', editor_delete: 'Szerkesztő törölve', chat_send: 'Üzenet küldve', chat_clear: 'Üzenetváltás törölve' };
 async function loadAudit() {
   const r = await call('cs_audit_list', { p_limit: 200 }); if (!r.ok) return;
   $('#audit-rows').innerHTML = r.items.length ? r.items.map((x) => `<tr><td>${esc(dateTime(x.at))}</td><td>${esc(x.role === 'master' ? 'master' : x.role === 'editor' ? 'szerkesztő' : x.role)}</td><td>${esc(x.actor || '–')}</td><td>${esc(AUDIT[x.action] || x.action)}</td><td>${esc(x.detail || '')}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Még nincs bejegyzés.</td></tr>';
@@ -455,11 +456,13 @@ function showTab() {
   const h = location.hash.slice(1);
   tab = TABS.includes(h) ? h : 'attekintes';
   hideTip();
-  ['attekintes', 'alprojektek', 'orak', 'szerkesztok'].forEach((t) => { $(`#tab-${t}`).hidden = !loaded || t !== tab; });
+  ['attekintes', 'alprojektek', 'orak', 'uzenetek', 'szerkesztok'].forEach((t) => { $(`#tab-${t}`).hidden = !loaded || t !== tab; });
   $$('[data-tab]').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  $('#filters').hidden = !loaded || tab === 'alprojektek' || tab === 'szerkesztok';
-  $('#sample-note').hidden = !sample || tab === 'alprojektek' || tab === 'szerkesztok';
+  const noFilters = tab === 'alprojektek' || tab === 'szerkesztok' || tab === 'uzenetek';
+  $('#filters').hidden = !loaded || noFilters;
+  $('#sample-note').hidden = !sample || noFilters;
   if (tab === 'szerkesztok' && loaded) loadEditors();
+  if (tab === 'uzenetek' && loaded) openChat();
 }
 window.addEventListener('hashchange', showTab);
 const markDays = () => $$('[data-days]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
@@ -467,6 +470,91 @@ $$('[data-days]').forEach((b) => b.addEventListener('click', () => { days = Numb
 $('#f-project').addEventListener('change', (e) => { projectFilter = e.target.value; loadAnalytics(); });
 $('#f-sample').addEventListener('change', async (e) => { sample = e.target.checked; $('#f-project').disabled = sample; await loadAnalytics(); showTab(); });
 $('#refresh').addEventListener('click', async () => { await loadProjects(); if (await loadAnalytics()) toast('Frissítve.'); });
+
+
+// ───────── üzenetek: szöveges üzenetváltás a szerkesztők és a rendszergazda között ─────────
+const chat = { editor: null, summary: null, sig: '', first: true, tick: 0 };
+function setBadge(n) {
+  const b = $('#chat-badge'); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n || '');
+  if (n) b.setAttribute('aria-label', `${n} olvasatlan üzenet`); else b.removeAttribute('aria-label');
+}
+async function chatSummary() {
+  const r = await rpc('cs_chat_summary', { p_token: session.token });
+  if (r.error === 'auth') { toLogin(); return null; }
+  if (!r.ok) return null;
+  chat.summary = r; setBadge(r.unread);
+  if (!isEditor() && tab === 'uzenetek') renderThreads();
+  return r;
+}
+function renderThreads() {
+  const list = chat.summary?.threads || [];
+  $('#chat-threads').innerHTML = `<h3>Szerkesztők</h3>${list.length ? `<ul class="threads">${list.map((x) => `<li><button type="button" data-ed="${esc(x.id)}"${x.id === chat.editor ? ' aria-current="true"' : ''}${x.disabled ? ' class="off"' : ''}><span class="tn">${esc(x.name)}${x.disabled ? ' (letiltva)' : ''}</span>${x.unread ? `<i class="badge" aria-label="${x.unread} olvasatlan">${x.unread}</i>` : ''}<small class="muted">${x.lastAt ? `${esc(dateTime(x.lastAt))} · ${esc(x.snippet)}` : 'még nincs üzenet'}</small></button></li>`).join('')}</ul>` : '<p class="muted small">Még nincs szerkesztő.</p>'}`;
+}
+function renderLog(msgs) {
+  const log = $('#chat-log'); const nearEnd = chat.first || log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  if (!msgs.length) log.innerHTML = `<p class="empty muted">${isEditor() ? 'Még nincs üzenet. Írd meg kérdésedet a rendszergazdának.' : chat.editor ? 'Még nincs üzenet ezzel a szerkesztővel.' : 'Válassz szerkesztőt a listából.'}</p>`;
+  else log.innerHTML = msgs.map((m) => { const mine = isEditor() ? !m.fromAdmin : m.fromAdmin;
+    return `<div class="msg${mine ? ' mine' : ''}"><p>${esc(m.body)}</p><time datetime="${esc(m.at)}">${esc(dateTime(m.at))}${mine && m.readAt ? ' · olvasva' : ''}</time></div>`; }).join('');
+  if (nearEnd) log.scrollTop = log.scrollHeight;
+  chat.first = false;
+}
+async function loadThread() {
+  const form = $('#chat-form'); const canWrite = isEditor() || !!chat.editor;
+  form.hidden = !canWrite; $('#chat-clear').hidden = isEditor() || !chat.editor;
+  if (!canWrite) { $('#chat-with').textContent = 'Üzenetek'; renderLog([]); return; }
+  const visible = tab === 'uzenetek' && !document.hidden;
+  const r = await rpc('cs_chat_list', { p_token: session.token, ...(isEditor() ? {} : { p_editor: chat.editor }), p_mark: visible });
+  if (r.error === 'auth') return toLogin();
+  if (!r.ok) return;
+  $('#chat-with').textContent = isEditor() ? 'Üzenet a rendszergazdának' : `Beszélgetés: ${r.editor?.name || ''}`;
+  const sig = `${chat.editor}|${r.messages.map((m) => `${m.id}${m.readAt ? 'r' : ''}`).join(',')}`;
+  if (sig !== chat.sig) { chat.sig = sig; renderLog(r.messages); }
+  if (visible) chatSummary();
+}
+async function openChat() {
+  $('#chat-notice').textContent = isEditor()
+    ? 'Csak szöveges üzenet küldhető (legfeljebb 1000 karakter). Ne írj bele bizalmas vagy minősített adatot, jelszót vagy hallgatói adatot: az üzenetek 90 napig tárolódnak, és a rendszergazda e-mailben értesítést kap az új üzenetről (az üzenet szövege nélkül).'
+    : 'Csak szöveges üzenet küldhető (legfeljebb 1000 karakter). Az üzenetek 90 napig tárolódnak; az érkezésről e-mail-értesítést kapsz (az üzenet szövege nélkül). A szerkesztők nem küldhetnek bizalmas vagy minősített adatot.';
+  chat.first = true; chat.sig = '';
+  if (!isEditor()) {
+    const r = await chatSummary(); const list = r?.threads || [];
+    if (!list.some((x) => x.id === chat.editor)) chat.editor = (list.find((x) => x.unread) || list.find((x) => x.total) || {}).id || null;
+    renderThreads();
+  }
+  await loadThread();
+}
+$('#chat-threads').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ed]'); if (!b) return;
+  chat.editor = b.dataset.ed; chat.first = true; chat.sig = ''; renderThreads(); loadThread();
+});
+const chatCount = () => { $('#chat-count').textContent = `${$('#chat-text').value.length} / 1000`; };
+$('#chat-text').addEventListener('input', chatCount);
+$('#chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#chat-form').requestSubmit(); } });
+$('#chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ta = $('#chat-text'); const body = ta.value.trim(); if (!body) return;
+  if (!isEditor() && !chat.editor) { toast('Válassz szerkesztőt.', true); return; }
+  const btn = $('#chat-send'); btn.disabled = true;
+  const r = await call('cs_chat_send', { p_body: body, ...(isEditor() ? {} : { p_editor: chat.editor }) });
+  btn.disabled = false;
+  if (!r.ok) return;
+  ta.value = ''; chatCount(); chat.first = true;
+  if (isEditor() && r.notify) fetch('/api/chat-notify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: session.token }), keepalive: true }).catch(() => {});
+  await loadThread();
+  if (!isEditor()) chatSummary();
+});
+$('#chat-clear').addEventListener('click', async () => {
+  const name = chat.summary?.threads?.find((x) => x.id === chat.editor)?.name || 'a szerkesztővel';
+  if (!window.confirm(`Törlöd az összes üzenetet (${name})? Ez nem vonható vissza.`)) return;
+  const r = await call('cs_chat_clear', { p_editor: chat.editor }); if (!r.ok) return;
+  toast(`${r.deleted} üzenet törölve.`); chat.sig = ''; chat.first = true; await loadThread(); chatSummary();
+});
+setInterval(() => {
+  if (!loaded || document.hidden) return;
+  chat.tick += 1;
+  if (tab === 'uzenetek') { loadThread(); if (!isEditor() && chat.tick % 2 === 0) chatSummary(); } else if (chat.tick % 3 === 0) chatSummary();
+}, 10000);
+document.addEventListener('visibilitychange', () => { if (loaded && !document.hidden) { if (tab === 'uzenetek') loadThread(); else chatSummary(); } });
 
 markDays(); showTab();
 async function init() {
@@ -477,7 +565,7 @@ async function init() {
     $('#retry').addEventListener('click', init);
     return;
   }
-  loaded = true; $('#loading').hidden = true; showTab(); maybeAutoTour();
+  loaded = true; $('#loading').hidden = true; showTab(); chatSummary(); maybeAutoTour();
 }
 if (session?.token) init();
 setInterval(() => { if (loaded && tab === 'alprojektek' && !document.hidden) loadProjects(); }, 15000);

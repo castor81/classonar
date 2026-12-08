@@ -1,7 +1,7 @@
 # CLASSonar
 
 Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, módszertan), hallgatói kérdésekkel és kvízzel.
-**Verzió: v0.11.2 (2026-12-07)**
+**Verzió: v0.12 (2026-12-08)**
 
 ## Nézetek
 
@@ -25,7 +25,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 ## Telepítés
 
-1. Adatbázis: a `supabase/migrations/` fájljainak futtatása sorrendben (`001_cs_init.sql` … `006_cs_v11_2.sql`). A v0.11.2 az 005-ös és a 006-os migrációt igényli.
+1. Adatbázis: a `supabase/migrations/` fájljainak futtatása sorrendben (`001_cs_init.sql` … `007_cs_v12.sql`). A v0.12 az 005–007-es migrációt igényli.
 2. Vercel környezeti változók: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. A kulcs nem kerül a repóba és a böngészőbe.
 3. Master fiók létrehozása vagy jelszócsere – a Supabase SQL Editorban, saját jelszóval (legalább 10 karakter):
 
@@ -76,6 +76,7 @@ Valós idejű, névtelen órai visszajelző rendszer (tempó, terminológia, mó
 
 - **v0.9 (2026-12-07):** a belépőoldalról lekerült a gránátos animáció (civil felhasználók is használják), a belépőlap azonnal megnyílik; a mozgó háttérben a Magyar Honvédség címere helyett az NKE (Ludovika) logó mozog (`assets/pattern-nke.png`, a belépőn és az alkalmazás oldalain is). A belépőoldal mérete ~9,7 MB-ról ~18 KB-ra csökkent.
 - **v0.10 (2026-12-07):** új kérdéstípusok – szófelhő (max. 3 szó), skála (5 vagy 7 fokú), nyílt szöveg (moderált munkamenetben jóváhagyással), rangsorolás (átlagos helyezés); szerkesztő + oktatói indítás + vászon + hallgatói nézet; 8 kész magyar sablon (jégtörő, kilépőkártya, AAR, doktrína-átismétlés, döntési szempontok, oktatói visszajelzés, távoktatási konzultáció, rendezvény-visszajelzés); „Csatlakozási szöveg másolása” az oktatói panelen. Migráció: `004_cs_v10.sql`. A nyers válaszok az óra lezárásakor törlődnek, az összesítésben csak darabszámok és a szófelhő szavai maradnak.
+- **v0.12 (2026-12-08):** szöveges üzenetváltás a szerkesztők és a rendszergazda között („Üzenetek” menü, olvasatlan-jelvénnyel). Csak szöveg (legfeljebb 1000 karakter), csak bejelentkezett szerkesztő és master használhatja, a hallgatók nem; 90 napos megőrzés, a master a szálat törölheti, a küldés bekerül a műveleti naplóba (a szöveg nem). Új üzenetről a rendszergazda **tartalom nélküli** értesítő e-mailt kap (az első olvasatlan üzenetről; amíg meg nem nyitja a szálat, nincs újabb levél). E-mailben válaszolni nem lehet. Migráció: `007_cs_v12.sql`. Értesítés: `api/chat-notify.js` (env: `CS_CHAT_WEBHOOK_URL`, `CS_CHAT_NOTIFY_TO`; a titok a `CS_CHAT_WEBHOOK_SECRET`, ennek hiányában a `CS_MAIL_WEBHOOK_SECRET`; nem kötelező: `CS_PUBLIC_HOST`). n8n: „CLASSonar – új üzenet értesítő (rendszergazda) v0.12” munkafolyamat.
 - **v0.11.2 (2026-12-07):** az óra lezárása kifejezetten törli a hallgatói szintű adatokat (kérdések, kvíz- és visszajelzés-válaszok, jelzések, résztvevők, elrejtett szavak); a nyitva maradt órát a rendszer 45 perc inaktivitás után automatikusan lezárja (korábban 3 óra), és a nyilvános állapot (vászon, hallgatói oldal, szerkesztő előnézete) is elvégzi a lezárást, így régi hallgatói kérdés nem maradhat látható. Migráció: `006_cs_v11_2.sql`; a migráció a már régóta nyitva maradt órákat is lezárja.
 - **v0.11.1 (2026-12-07):** gombjavítás világos témában – az elsődleges gombok (pl. „Létrehozás") hoverre/fókuszra nem váltanak olvashatatlan fehér-fehér színre, a mentor „Következő" gombja látható; a veszélyes gomb hovere; nagyobb kattintási célpont a témaváltón, a táblázatfejléc-rendezőkön és a lenyitható részeken. Nincs adatbázis-változás.
 - **v0.11 (2026-12-07):** hibrid jelölés – a hallgató megadja, hogy teremben vagy távolról vesz részt (névtelen), az oktatói panel számolja; adatvédelmi csomag – nyilvános adatkezelési tájékoztató (`/adatvedelem`), alprojekt-szintű törlés a lezárt órák összesítéseiről, master által futtatható adatmegőrzési törlés, műveleti napló (belépések, létrehozás, mentés, archiválás, törlés; 400 nap, jelszó és hallgatói válasz nélkül); hozzáférhetőség – nagyobb betűméret gomb a hallgatói oldalon. Migráció: `005_cs_v11.sql`. Nincs benne: aszinkron mód (külön döntést igényel az adatmegőrzés miatt).

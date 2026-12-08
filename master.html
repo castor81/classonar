@@ -21,6 +21,7 @@
         <a href="#attekintes" data-tab="attekintes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Áttekintés</span></a>
         <a href="#alprojektek" data-tab="alprojektek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span>Alprojektek</span></a>
         <a href="#orak" data-tab="orak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-5 3.5 3 4.5-6.5"/></svg><span>Órák</span></a>
+        <a href="#uzenetek" data-tab="uzenetek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H11l-4.5 3.5V16h0a2 2 0 0 1-2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg><span>Üzenetek</span><i class="badge" id="chat-badge" hidden></i></a>
         <a href="#szerkesztok" data-tab="szerkesztok" data-master-only><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.4-3.3 3-5.3 6.2-5.3s5.8 2 6.2 5.3"/><path d="M17 8.5v5M14.5 11h5"/></svg><span>Szerkesztői jogok</span></a>
       </nav>
       <div class="nav bottom" id="nav-bottom">
@@ -93,6 +94,22 @@
         <h2 class="sr">Órák elemzése</h2>
         <section class="card" id="run-detail" hidden></section>
         <section class="card"><header><h2>Órák</h2><button class="btn sm" id="csv-runs" type="button">CSV</button></header><div class="scroll" id="t-runs"></div></section>
+      </section>
+      <section id="tab-uzenetek" class="stack" hidden>
+        <div class="row"><h2 id="chat-heading">Üzenetek</h2></div>
+        <p class="notice" id="chat-notice"></p>
+        <div class="chat" id="chat">
+          <aside class="card chat-threads" id="chat-threads" aria-label="Szerkesztők" data-master-only></aside>
+          <section class="card chat-main" aria-labelledby="chat-with">
+            <header><h3 id="chat-with">Üzenetek</h3><button class="btn sm danger" id="chat-clear" type="button" hidden>Beszélgetés törlése</button></header>
+            <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0"></div>
+            <form class="chat-form" id="chat-form">
+              <label class="sr" for="chat-text">Üzenet</label>
+              <textarea id="chat-text" maxlength="1000" rows="3" placeholder="Írd ide az üzenetet… (Ctrl + Enter: küldés)" required></textarea>
+              <div class="row"><span class="muted small" id="chat-count" aria-live="off">0 / 1000</span><span class="spacer"></span><button class="btn primary" type="submit" id="chat-send">Küldés</button></div>
+            </form>
+          </section>
+        </div>
       </section>
       <section id="tab-szerkesztok" class="stack" hidden>
         <div class="row">

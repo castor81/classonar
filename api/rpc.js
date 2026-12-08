@@ -9,6 +9,7 @@ const ALLOWED = new Set([
   'cs_analytics', 'cs_run_detail',
   'cs_me', 'cs_password_change', 'cs_prefs_save',
   'cs_editors_list', 'cs_editor_save', 'cs_editor_action',
+  'cs_chat_send', 'cs_chat_list', 'cs_chat_summary', 'cs_chat_clear',
 ]);
 
 export default async function handler(req, res) {
